@@ -1,0 +1,1162 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Batalha Stickman</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background-color: #1a1a1a;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            font-family: 'Courier New', monospace;
+            overflow: hidden;
+        }
+
+        .game-container {
+            position: relative;
+            border: 3px solid #444;
+            border-radius: 8px;
+            box-shadow: 0 0 30px rgba(0, 0, 0, 0.5);
+        }
+
+        canvas {
+            display: block;
+            background-color: #2a2a2a;
+        }
+
+        .ui-overlay {
+            position: absolute;
+            top: 10px;
+            left: 0;
+            right: 0;
+            padding: 10px 20px;
+            display: flex;
+            justify-content: space-between;
+            pointer-events: none;
+        }
+
+        .health-bar-container {
+            width: 30%;
+            background-color: #444;
+            border-radius: 5px;
+            overflow: hidden;
+            position: relative;
+            box-shadow: inset 2px 2px 5px rgba(0,0,0,0.5);
+        }
+
+        .health-bar {
+            height: 100%;
+            transition: width 0.3s ease-out;
+        }
+
+        #player-health {
+            background: linear-gradient(180deg, #4da6ff, #2a7fff);
+            box-shadow: 0 0 10px rgba(77, 166, 255, 0.5);
+        }
+
+        #enemy-health {
+            background: linear-gradient(180deg, #ff4d4d, #ff2a2a);
+            box-shadow: 0 0 10px rgba(255, 77, 77, 0.5);
+        }
+
+        .health-text {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: white;
+            font-weight: bold;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.8);
+            z-index: 1;
+        }
+
+        .timer {
+            background-color: #333;
+            color: #fff;
+            padding: 8px 16px;
+            border-radius: 5px;
+            font-size: 20px;
+            font-weight: bold;
+            text-shadow: 0 0 10px rgba(255,255,255,0.3);
+        }
+
+        .status-display {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 48px;
+            font-weight: bold;
+            text-align: center;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            pointer-events: none;
+        }
+
+        .status-display.active {
+            opacity: 1;
+        }
+
+        #player-name { color: #4da6ff; text-shadow: 0 0 20px rgba(77, 166, 255, 0.8); }
+        #enemy-name { color: #ff4d4d; text-shadow: 0 0 20px rgba(255, 77, 77, 0.8); }
+
+        .controls-hint {
+            position: absolute;
+            bottom: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: #666;
+            font-size: 12px;
+            text-align: center;
+        }
+
+        .controls-hint span {
+            margin: 0 8px;
+            padding: 4px 8px;
+            background-color: rgba(50,50,50,0.8);
+            border-radius: 4px;
+            color: #aaa;
+        }
+
+        .key {
+            display: inline-block;
+            padding: 2px 6px;
+            background-color: #3a3a3a;
+            border-radius: 3px;
+            font-size: 10px;
+            min-width: 18px;
+            text-align: center;
+        }
+
+        .key-attack { color: #ff6b6b; }
+        .key-move { color: #4da6ff; }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <canvas id="gameCanvas" width="1024" height="576"></canvas>
+        
+        <div class="ui-overlay">
+            <div class="health-bar-container" style="border-radius: 5px 0 0 5px;">
+                <div class="health-text" id="player-name">AZUL</div>
+                <div class="health-bar" id="player-health" style="width: 100%;"></div>
+            </div>
+            <div class="timer" id="timer">60</div>
+            <div class="health-bar-container" style="border-radius: 0 5px 5px 0;">
+                <div class="health-text" id="enemy-name">VERMELHO</div>
+                <div class="health-bar" id="enemy-health" style="width: 100%;"></div>
+            </div>
+        </div>
+
+        <div class="status-display" id="statusDisplay"></div>
+
+        <div class="controls-hint">
+            <span><span class="key key-move">←</span><span class="key key-move">→</span> Mover</span>
+            <span><span class="key key-attack">Z</span> Atacar</span>
+            <span><span class="key key-move">X</span> Esquivar</span>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * Classe Stickman - Representa um personagem de luta
+         */
+        class Stickman {
+            constructor(x, y, color, name) {
+                this.x = x;
+                this.y = y;
+                this.color = color;
+                this.name = name;
+                
+                // Posição e velocidade
+                this.vx = 0;
+                this.vy = 0;
+                
+                // Dimensões
+                this.width = 40;
+                this.height = 120;
+                
+                // Estado físico
+                this.gravity = 0.5;
+                this.grounded = false;
+                this.facingRight = true;
+                
+                // Saúde e status
+                this.health = 100;
+                this.maxHealth = 100;
+                this.isHit = false;
+                this.hitTimer = 0;
+                
+                // Ataque
+                this.isAttacking = false;
+                this.attackCooldown = 0;
+                this.attackDuration = 0;
+                this.attackType = null; // 'punch' ou 'kick'
+                this.attackRange = { x: 0, y: 0 };
+                
+                // Esquiva
+                this.isDodging = false;
+                this.dodgeCooldown = 0;
+                this.dodgeTimer = 0;
+                this.dodgeDirection = null; // 'up', 'left' ou 'right'
+                
+                // Estado geral
+                this.state = 'idle'; // idle, attacking, dodging, hit
+            }
+
+            /**
+             * Atualiza o estado do personagem
+             */
+            update() {
+                // Aplicar gravidade
+                if (!this.grounded) {
+                    this.vy += this.gravity;
+                }
+
+                // Aplicar velocidade
+                this.x += this.vx;
+                this.y += this.vy;
+
+                // Limites do canvas (chão)
+                const groundLevel = 576 - 80;
+                if (this.y + this.height > groundLevel) {
+                    this.y = groundLevel - this.height;
+                    this.vy = 0;
+                    this.grounded = true;
+                } else {
+                    this.grounded = false;
+                }
+
+                // Limites laterais do canvas
+                if (this.x < 20) this.x = 20;
+                if (this.x > 1004 - this.width) this.x = 1004 - this.width;
+
+                // Decaimento de timer de ataque
+                if (this.isAttacking) {
+                    this.attackDuration--;
+                    if (this.attackDuration <= 0) {
+                        this.isAttacking = false;
+                        this.state = 'idle';
+                    }
+                }
+
+                // Decaimento de cooldown de ataque
+                if (this.attackCooldown > 0) {
+                    this.attackCooldown--;
+                }
+
+                // Lógica de esquiva
+                if (this.isDodging) {
+                    this.dodgeTimer--;
+                    if (this.dodgeTimer <= 0) {
+                        this.isDodging = false;
+                        this.state = 'idle';
+                        this.vx *= 0.5; // Recuperar momentum
+                        this.vy *= 0.5;
+                    }
+                }
+
+                // Cooldown de esquiva
+                if (this.dodgeCooldown > 0) {
+                    this.dodgeCooldown--;
+                }
+
+                // Decaimento do hit
+                if (this.isHit) {
+                    this.hitTimer--;
+                    if (this.hitTimer <= 0) {
+                        this.isHit = false;
+                    }
+                }
+
+                // Atualizar direção visual
+                this.facingRight = this.vx >= 0 || !this.isDodging;
+            }
+
+            /**
+             * Desenha o stickman no canvas
+             */
+            draw(ctx) {
+                ctx.save();
+                
+                // Efeito de hit (flash branco)
+                if (this.isHit && Math.floor(Date.now() / 50) % 2 === 0) {
+                    ctx.globalCompositeOperation = 'source-atop';
+                    ctx.fillStyle = 'rgba(255, 255, 255, 0.7)';
+                }
+
+                // Cor principal (mais clara quando hit)
+                const drawColor = this.isHit ? '#ffffff' : this.color;
+                
+                // Tremor de tela quando atingido
+                if (this.isHit && Math.random() < 0.3) {
+                    ctx.translate((Math.random() - 0.5) * 4, (Math.random() - 0.5) * 4);
+                }
+
+                ctx.strokeStyle = drawColor;
+                ctx.fillStyle = drawColor;
+                ctx.lineWidth = 3;
+                ctx.lineCap = 'round';
+                ctx.lineJoin = 'round';
+
+                // Desenha o corpo do stickman baseado no estado atual
+                this.drawStickman(ctx);
+
+                // Desenha indicador de ataque
+                if (this.isAttacking) {
+                    this.drawAttackEffect(ctx);
+                }
+
+                // Desenha indicador de esquiva
+                if (this.isDodging) {
+                    this.drawDodgeIndicator(ctx);
+                }
+
+                ctx.restore();
+            }
+
+            /**
+             * Desenha a figura do stickman
+             */
+            drawStickman(ctx) {
+                const x = this.x;
+                const y = this.y;
+                
+                // Cabeça
+                ctx.beginPath();
+                ctx.arc(x + this.width / 2, y + 10, 12, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Corpo
+                ctx.beginPath();
+                ctx.moveTo(x + this.width / 2, y + 22);
+                
+                if (this.isDodging) {
+                    // Posição alterada durante esquiva
+                    const dodgeOffset = this.dodgeDirection === 'up' ? -30 : 
+                                            this.dodgeDirection === 'left' ? -45 : 45;
+                    ctx.lineTo(x + this.width / 2 + dodgeOffset, y + 70);
+                } else {
+                    // Posição normal
+                    if (this.state === 'idle') {
+                        ctx.lineTo(x + this.width / 2, y + 60);
+                    } else if (this.state === 'attacking') {
+                        const attackOffset = this.attackType === 'punch' ? -35 : 35;
+                        ctx.lineTo(x + this.width / 2 + attackOffset * 0.8, y + 70);
+                    } else {
+                        // Movendo
+                        ctx.lineTo(x + this.width / 2 + (this.vx > 0 ? 10 : -10), y + 65);
+                    }
+                }
+                
+                ctx.stroke();
+
+                // Pernas
+                const legSwing = Math.sin(Date.now() / 100) * 10;
+                
+                if (this.isDodging) {
+                    // Pernas esticadas durante esquiva
+                    ctx.beginPath();
+                    ctx.moveTo(x + this.width / 2, y + 70);
+                    ctx.lineTo(x + this.width / 4, y + 115);
+                    ctx.stroke();
+
+                    ctx.beginPath();
+                    ctx.moveTo(x + this.width / 2, y + 70);
+                    ctx.lineTo(3 * x / 4 + (this.dodgeDirection === 'right' ? -10 : 10), y + 115);
+                    ctx.stroke();
+                } else {
+                    // Pernas normais
+                    ctx.beginPath();
+                    ctx.moveTo(x + this.width / 2, y + 60);
+                    ctx.lineTo(x + this.width / 4 - legSwing * 0.3, y + 115);
+                    ctx.stroke();
+
+                    ctx.beginPath();
+                    ctx.moveTo(x + this.width / 2, y + 60);
+                    ctx.lineTo(3 * x / 4 + legSwing * 0.3, y + 115);
+                    ctx.stroke();
+                }
+
+                // Braços
+                if (this.isDodging) {
+                    // Braços esticados durante esquiva
+                    ctx.beginPath();
+                    ctx.moveTo(x + this.width / 2, y + 28);
+                    ctx.lineTo(this.dodgeDirection === 'right' ? x - 5 : x + this.width + 5, y + 45);
+                    ctx.stroke();
+
+                    ctx.beginPath();
+                    ctx.moveTo(x + this.width / 2, y + 28);
+                    ctx.lineTo(3 * x / 4 - (this.dodgeDirection === 'right' ? 10 : 0), y + 60);
+                    ctx.stroke();
+                } else if (this.state === 'attacking') {
+                    // Braços no ataque
+                    const attackOffset = this.attackType === 'punch' ? -35 : 35;
+                    
+                    ctx.beginPath();
+                    ctx.moveTo(x + this.width / 2, y + 28);
+                    ctx.lineTo(x + this.width / 2 + attackOffset * 1.2, y + 40);
+                    ctx.stroke();
+
+                    // Mão do ataque
+                    if (this.attackType === 'punch') {
+                        ctx.beginPath();
+                        ctx.arc(x + this.width / 2 - 30, y + 45, 6, 0, Math.PI * 2);
+                        ctx.fillStyle = '#ff6b6b';
+                        ctx.fill();
+                    } else if (this.attackType === 'kick') {
+                        // Perna no chute
+                        ctx.beginPath();
+                        ctx.moveTo(x + this.width / 2 + attackOffset * 0.8, y + 70);
+                        ctx.lineTo(x + this.width / 2 + attackOffset * 1.5, y + 90);
+                        ctx.stroke();
+
+                        // Pé do chute
+                        ctx.beginPath();
+                        ctx.arc(x + this.width / 2 + attackOffset * 1.8, y + 95, 6, 0, Math.PI * 2);
+                        ctx.fillStyle = '#ff6b6b';
+                        ctx.fill();
+                    }
+                } else {
+                    // Braços em repouso/movimento
+                    ctx.beginPath();
+                    ctx.moveTo(x + this.width / 2, y + 28);
+                    const armSwing = Math.sin(Date.now() / 150) * 8;
+                    ctx.lineTo(x + this.width / 4 - armSwing * 0.5, y + 55);
+                    ctx.stroke();
+
+                    ctx.beginPath();
+                    ctx.moveTo(x + this.width / 2, y + 28);
+                    ctx.lineTo(3 * x / 4 + armSwing * 0.5, y + 55);
+                    ctx.stroke();
+                }
+            }
+
+            /**
+             * Desenha efeito visual do ataque
+             */
+            drawAttackEffect(ctx) {
+                const centerX = this.x + this.width / 2;
+                const centerY = this.y + 40;
+                
+                // Arco de ataque
+                ctx.beginPath();
+                ctx.arc(centerX, centerY, this.attackRange.x * (this.attackDuration / 15), 
+                       -Math.PI / 3, Math.PI / 3);
+                ctx.strokeStyle = `rgba(255, ${200 - this.attackDuration}, ${100 + this.attackDuration}, 0.6)`;
+                ctx.lineWidth = 4;
+                ctx.stroke();
+
+                // Efeito de impacto (círculos concêntricos)
+                if (this.attackDuration < 8) {
+                    const ringsCount = Math.floor((8 - this.attackDuration) / 2);
+                    for (let i = 0; i < ringsCount; i++) {
+                        ctx.beginPath();
+                        ctx.arc(centerX, centerY, 15 + i * 3, 0, Math.PI * 2);
+                        ctx.strokeStyle = `rgba(255, ${200 - (i + this.attackDuration)}, ${100 + (i + this.attackDuration)}, ${0.4 - i * 0.08})`;
+                        ctx.lineWidth = 2;
+                        ctx.stroke();
+                    }
+                }
+
+                // Texto de dano durante ataque
+                if (this.attackDuration < 5) {
+                    ctx.fillStyle = '#ff6b6b';
+                    ctx.font = 'bold 14px Courier New';
+                    ctx.textAlign = 'center';
+                    ctx.fillText(`ATACA!`, centerX, centerY - 20);
+                }
+            }
+
+            /**
+             * Desenha indicador de esquiva
+             */
+            drawDodgeIndicator(ctx) {
+                const centerX = this.x + this.width / 2;
+                const centerY = this.y + 40;
+
+                if (this.dodgeDirection === 'up') {
+                    ctx.beginPath();
+                    ctx.arc(centerX, centerY - 35, 15, Math.PI, 0);
+                    ctx.strokeStyle = '#4da6ff';
+                    ctx.lineWidth = 2;
+                    ctx.stroke();
+
+                    ctx.fillStyle = 'rgba(77, 166, 255, 0.3)';
+                    ctx.fill();
+                } else if (this.dodgeDirection === 'left') {
+                    ctx.beginPath();
+                    ctx.arc(centerX - 35, centerY + 10, 15, 0, Math.PI);
+                    ctx.strokeStyle = '#4da6ff';
+                    ctx.lineWidth = 2;
+                    ctx.stroke();
+
+                    ctx.fillStyle = 'rgba(77, 166, 255, 0.3)';
+                    ctx.fill();
+                } else if (this.dodgeDirection === 'right') {
+                    ctx.beginPath();
+                    ctx.arc(centerX + 35, centerY + 10, 15, Math.PI, 0);
+                    ctx.strokeStyle = '#4da6ff';
+                    ctx.lineWidth = 2;
+                    ctx.stroke();
+
+                    ctx.fillStyle = 'rgba(77, 166, 255, 0.3)';
+                    ctx.fill();
+                }
+
+                // Texto de esquiva
+                ctx.fillStyle = '#4da6ff';
+                ctx.font = 'bold 12px Courier New';
+                const dodgeTexts = { up: 'ESQUIVA!', left: 'ESQ.', right: 'ESQ.' };
+                ctx.textAlign = 'center';
+                ctx.fillText(dodgeTexts[this.dodgeDirection], centerX, centerY - 50);
+            }
+
+            /**
+             * Ataca o oponente
+             */
+            attack(opponent) {
+                if (this.attackCooldown > 0 || this.isAttacking || this.state !== 'idle') return;
+
+                const attackCenterX = this.x + this.width / 2;
+                
+                // Determina tipo de ataque baseado na distância
+                const distanceToTarget = Math.abs(opponent.x - attackCenterX);
+                if (distanceToTarget > 10) {
+                    this.attackType = 'kick';
+                } else {
+                    this.attackType = 'punch';
+                }
+
+                // Define parâmetros do ataque
+                const range = { x: 45, y: 30 };
+                
+                this.isAttacking = true;
+                this.attackDuration = 18;
+                this.attackCooldown = 25 + Math.floor(Math.random() * 10); // Cooldown aleatório
+                this.attackRange = range;
+
+                // Verifica colisão com oponente
+                if (this.checkAttackHit(opponent)) {
+                    this.createImpactEffect(opponent.x, opponent.y - 60);
+                }
+            }
+
+            /**
+             * Verifica se o ataque atingiu o alvo
+             */
+            checkAttackHit(opponent) {
+                const attackCenterX = this.x + this.width / 2;
+                
+                // Verifica se o oponente está dentro do alcance horizontal
+                if (Math.abs(attackCenterX - opponent.x) > this.attackRange.x) return false;
+
+                // Verifica se o oponente está na altura correta
+                const heightDiff = Math.abs(this.y + 60 - opponent.y);
+                if (heightDiff > this.attackRange.y) return false;
+
+                return true;
+            }
+
+            /**
+             * Cria efeito de impacto (partículas)
+             */
+            createImpactEffect(x, y) {
+                // Adiciona partículas ao pool global
+                ParticleSystem.createExplosion(x, y);
+                
+                // Tremor de tela
+                ScreenShake.trigger();
+            }
+
+            /**
+             * Esquiva
+             */
+            dodge() {
+                if (this.dodgeCooldown > 0 || this.state !== 'idle') return;
+
+                const dodgeOffset = Math.random() < 0.33 ? 'up' : 
+                                   Math.random() < 0.66 ? 'left' : 'right';
+                
+                this.isDodging = true;
+                this.dodgeTimer = 12 + Math.floor(Math.random() * 8); // Duração da esquiva
+                this.dodgeCooldown = 35 + Math.floor(Math.random() * 15);
+                this.dodgeDirection = dodgeOffset;
+
+                // Velocidade durante a esquiva
+                const speed = dodgeOffset === 'up' ? -20 : 
+                              dodgeOffset === 'left' ? -12 : 12;
+                
+                this.vx = speed;
+                this.vy = dodgeOffset === 'up' ? -8 : 0;
+
+                // Define estado para verificar colisão de ataque
+                this.state = 'dodging';
+            }
+
+            /**
+             * Recebe dano do oponente
+             */
+            takeDamage(amount) {
+                this.health -= amount;
+                
+                if (this.health <= 0) {
+                    this.health = 0;
+                    return true; // Personagem derrotado
+                }
+
+                this.isHit = true;
+                this.hitTimer = 15 + Math.floor(Math.random() * 10);
+                
+                // Recuo ao ser atingido
+                const recoilDirection = this.facingRight ? -2 : 2;
+                this.vx += recoilDirection;
+                this.vy -= 3;
+
+                return false;
+            }
+
+            /**
+             * Desenha a barra de vida do personagem
+             */
+            drawHealthBar(ctx, left, top) {
+                const barWidth = 100;
+                const barHeight = 8;
+                
+                // Fundo da barra
+                ctx.fillStyle = '#3a3a3a';
+                ctx.fillRect(left - barWidth / 2, top - 5, barWidth, barHeight);
+
+                // Vida atual
+                const healthPercent = this.health / this.maxHealth;
+                const healthColor = healthPercent > 0.6 ? '#4da6ff' : 
+                                   healthPercent > 0.3 ? '#ffcc00' : '#ff4d4d';
+                
+                ctx.fillStyle = healthColor;
+                ctx.fillRect(left - barWidth / 2, top - 5, barWidth * healthPercent, barHeight);
+
+                // Borda brilhante
+                ctx.strokeStyle = 'rgba(255,255,255,0.3)';
+                ctx.lineWidth = 1;
+                ctx.strokeRect(left - barWidth / 2, top - 5, barWidth, barHeight);
+            }
+
+            /**
+             * Verifica se está derrotado
+             */
+            isDefeated() {
+                return this.health <= 0;
+            }
+        }
+
+        /**
+         * Sistema de partículas para efeitos visuais
+         */
+        class ParticleSystem {
+            constructor() {
+                this.particles = [];
+            }
+
+            /**
+             * Cria explosão de partículas
+             */
+            static createExplosion(x, y) {
+                const colors = ['#ff4d4d', '#ff6b35', '#ffa94d', '#ffd700'];
+                
+                for (let i = 0; i < 12; i++) {
+                    this.particles.push({
+                        x: x,
+                        y: y - 60, // Acima da cabeça do oponente atingido
+                        vx: (Math.random() - 0.5) * 8,
+                        vy: (Math.random() - 1) * 8 - 2,
+                        size: Math.random() * 4 + 2,
+                        color: colors[Math.floor(Math.random() * colors.length)],
+                        life: 30 + Math.random() * 20,
+                        type: 'spark'
+                    });
+
+                    // Partículas de impacto (brancas)
+                    this.particles.push({
+                        x: x,
+                        y: y - 65,
+                        vx: (Math.random() - 0.5) * 6,
+                        vy: (Math.random() - 1) * 8 - 3,
+                        size: Math.random() * 2 + 1,
+                        color: '#ffffff',
+                        life: 25 + Math.random() * 15,
+                        type: 'flash'
+                    });
+                }
+
+                // Efeito de "sangue" (partículas vermelhas para o vermelho)
+                if (StickmanRed.color === 'red') {
+                    for (let i = 0; i < 6; i++) {
+                        this.particles.push({
+                            x: x,
+                            y: y - 55,
+                            vx: (Math.random() - 0.5) * 4,
+                            vy: Math.random() * 3 + 1,
+                            size: Math.random() * 2 + 1,
+                            color: '#aa0000',
+                            life: 20 + Math.random() * 10,
+                            type: 'blood'
+                        });
+                    }
+                }
+            }
+
+            /**
+             * Cria efeito de impacto (flash)
+             */
+            static createImpact(x, y) {
+                for (let i = 0; i < 8; i++) {
+                    this.particles.push({
+                        x: x + (Math.random() - 0.5) * 20,
+                        y: y - 60 + (Math.random() - 0.5) * 10,
+                        vx: (Math.random() - 0.5) * 4,
+                        vy: (Math.random() - 1) * 4 - 1,
+                        size: Math.random() * 3 + 1,
+                        color: 'rgba(255, 255, 255, 0.8)',
+                        life: 10 + Math.random() * 5,
+                        type: 'impact'
+                    });
+                }
+            }
+
+            /**
+             * Atualiza e desenha todas as partículas
+             */
+            updateAndDraw(ctx) {
+                for (let i = this.particles.length - 1; i >= 0; i--) {
+                    const p = this.particles[i];
+                    
+                    p.x += p.vx;
+                    p.y += p.vy;
+                    p.life--;
+
+                    // Gravidade para partículas maiores
+                    if (p.size > 3) {
+                        p.vy += 0.2;
+                    }
+
+                    ctx.fillStyle = p.color;
+                    
+                    // Efeito de brilho para partículas de impacto
+                    if (p.type === 'impact') {
+                        ctx.globalAlpha = p.life / 15;
+                    } else {
+                        ctx.globalAlpha = p.life / (30 + Math.random() * 20);
+                    }
+
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    if (p.life <= 0) {
+                        this.particles.splice(i, 1);
+                    }
+                }
+
+                // Reseta alpha global
+                ctx.globalAlpha = 1;
+            }
+        }
+
+        /**
+         * Sistema de tremor de tela
+         */
+        class ScreenShake {
+            constructor() {
+                this.active = false;
+                this.duration = 0;
+                this.xOffset = 0;
+                this.yOffset = 0;
+            }
+
+            static trigger() {
+                const shake = new ScreenShake();
+                shake.active = true;
+                shake.duration = 15 + Math.random() * 10; // Duração do tremor
+                shake.xOffset = (Math.random() - 0.5) * 6; // Força horizontal
+                shake.yOffset = (Math.random() - 0.5) * 4; // Força vertical
+            }
+
+            /**
+             * Aplica o tremor de tela ao contexto do canvas
+             */
+            apply(ctx) {
+                if (!this.active) return;
+
+                this.duration--;
+                
+                ctx.save();
+                ctx.translate(this.xOffset, this.yOffset);
+                
+                // Adiciona um pouco mais de aleatoriedade durante o tremor
+                const time = Date.now() / 50;
+                ctx.translate(
+                    Math.sin(time) * (this.active ? 2 : 0),
+                    Math.cos(time * 1.3) * (this.active ? 1 : 0)
+                );
+
+                return this.duration > 0;
+            }
+
+            isStillActive() {
+                return this.duration > 0;
+            }
+        }
+
+        /**
+         * Classe principal do jogo
+         */
+        class Game {
+            constructor() {
+                this.canvas = document.getElementById('gameCanvas');
+                this.ctx = this.canvas.getContext('2d');
+                
+                // Elementos da UI
+                this.playerHealthBar = document.getElementById('player-health');
+                this.enemyHealthBar = document.getElementById('enemy-health');
+                this.timerElement = document.getElementById('timer');
+                this.statusDisplay = document.getElementById('statusDisplay');
+
+                // Inicializa sistemas
+                this.particles = new ParticleSystem();
+                this.screenShake = new ScreenShake();
+
+                // Configura jogadores
+                this.player = new Stickman(200, 496, '#4da6ff', 'AZUL');
+                this.enemy = new Stickman(804, 496, '#ff4d4d', 'VERMELHO');
+
+                // Timer do jogo
+                this.gameTimer = 60;
+                this.timerInterval = null;
+
+                // Estado do jogo
+                this.isGameOver = false;
+                this.lastTime = 0;
+
+                // Controle de input
+                this.keysPressed = {};
+
+                this.init();
+            }
+
+            /**
+             * Inicializa o jogo
+             */
+            init() {
+                this.setupInputHandlers();
+                this.startGameTimer();
+                
+                // Loop principal
+                requestAnimationFrame((time) => this.gameLoop(time));
+            }
+
+            /**
+             * Configura manipuladores de eventos de teclado
+             */
+            setupInputHandlers() {
+                window.addEventListener('keydown', (e) => {
+                    const key = e.key.toLowerCase();
+                    
+                    if (key === 'z') {
+                        this.player.attack(this.enemy);
+                    } else if (key === 'x') {
+                        this.player.dodge();
+                    } else if (['arrowleft', 'a'].includes(key)) {
+                        this.player.vx = -5;
+                        this.player.vy = 0;
+                    } else if (['arrowright', 'd'].includes(key)) {
+                        this.player.vx = 5;
+                        this.player.vy = 0;
+                    }
+
+                    // Impede scroll com setas e espaço
+                    if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(key)) {
+                        e.preventDefault();
+                    }
+                });
+
+                window.addEventListener('keyup', (e) => {
+                    const key = e.key.toLowerCase();
+                    
+                    if (key === 'arrowleft' || key === 'a') {
+                        this.player.vx *= 0.9; // Desaceleração suave
+                    } else if (key === 'arrowright' || key === 'd') {
+                        this.player.vx *= 0.9;
+                    }
+
+                    // Limpa velocidade quando para de apertar teclas
+                    if (!['arrowleft', 'arrowright', 'a', 'd'].includes(key)) {
+                        this.player.vx = 0;
+                        this.player.vy = 0;
+                    }
+                });
+            }
+
+            /**
+             * Inicia o cronômetro do jogo
+             */
+            startGameTimer() {
+                this.timerElement.textContent = this.gameTimer;
+                
+                this.timerInterval = setInterval(() => {
+                    if (!this.isGameOver) {
+                        this.gameTimer--;
+                        this.timerElement.textContent = this.gameTimer;
+
+                        if (this.gameTimer <= 0) {
+                            this.endGame();
+                        }
+                    }
+                }, 1000);
+            }
+
+            /**
+             * Loop principal do jogo
+             */
+            gameLoop(time) {
+                if (!this.lastTime) this.lastTime = time;
+                const deltaTime = (time - this.lastTime) / 16.67; // Normaliza para ~60fps
+                this.lastTime = time;
+
+                if (!this.isGameOver) {
+                    this.update(deltaTime);
+                    this.draw();
+                } else {
+                    this.drawGameOver();
+                }
+
+                requestAnimationFrame((time) => this.gameLoop(time));
+            }
+
+            /**
+             * Atualiza lógica do jogo
+             */
+            update(deltaTime) {
+                // Atualiza jogadores
+                this.player.update();
+                this.enemy.update();
+
+                // Aplica tremor de tela se ativo
+                if (this.screenShake.apply(this.ctx)) {
+                    this.particles.createImpact(
+                        this.screenShake.xOffset + 512,
+                        this.screenShake.yOffset + 288
+                    );
+                }
+
+                // Atualiza partículas
+                this.particles.updateAndDraw(this.ctx);
+
+                // Verifica colisão de ataque do player com enemy
+                if (this.player.isAttacking && this.player.state === 'attacking') {
+                    if (this.player.checkAttackHit(this.enemy)) {
+                        const damage = 8 + Math.random() * 4; // Dano variável
+                        const defeated = this.enemy.takeDamage(damage);
+
+                        if (defeated) {
+                            this.endGame(true, 'player');
+                        }
+                    }
+                }
+
+                // Verifica colisão de ataque do enemy com player
+                if (this.enemy.isAttacking && this.enemy.state === 'attacking') {
+                    if (this.enemy.checkAttackHit(this.player)) {
+                        const damage = 8 + Math.random() * 4; // Dano variável
+                        const defeated = this.player.takeDamage(damage);
+
+                        if (defeated) {
+                            this.endGame(false, 'enemy');
+                        }
+                    }
+                }
+
+                // Verifica colisão de esquiva com ataque do enemy
+                if (this.player.isDodging && this.enemy.isAttacking) {
+                    const dodgeSuccess = this.checkDodgeHit(this.player, this.enemy);
+                    
+                    if (!dodgeSuccess && !this.player.isHit) {
+                        // Ataque atingiu o jogador em esquiva
+                        const damage = 12 + Math.random() * 6; // Dano maior por esquivada
+                        const defeated = this.player.takeDamage(damage);
+
+                        if (defeated) {
+                            this.endGame(false, 'enemy');
+                        }
+                    }
+                }
+
+                // Verifica colisão de esquiva com ataque do player
+                if (this.enemy.isDodging && this.player.isAttacking) {
+                    const dodgeSuccess = this.checkDodgeHit(this.enemy, this.player);
+                    
+                    if (!dodgeSuccess && !this.enemy.isHit) {
+                        // Ataque atingiu o inimigo em esquiva
+                        const damage = 12 + Math.random() * 6; // Dano maior por esquivada
+                        const defeated = this.enemy.takeDamage(damage);
+
+                        if (defeated) {
+                            this.endGame(true, 'player');
+                        }
+                    }
+                }
+
+                // Atualiza UI
+                this.updateHealthBars();
+            }
+
+            /**
+             * Verifica se o ataque atingiu alguém que está esquivando
+             */
+            checkDodgeHit(dodger, attacker) {
+                const dodgerCenterX = dodger.x + dodger.width / 2;
+                const attackerAttackCenterX = attacker.x + attacker.width / 2;
+
+                // Se o dodger está se movendo para longe do ataque
+                if (dodger.isDodging && dodger.dodgeDirection !== null) {
+                    let dodgeAway = false;
+
+                    if (dodger.dodgeDirection === 'up') {
+                        dodgeAway = attacker.y > dodger.y + 50; // Ataque vindo de cima não alcança
+                    } else if (dodger.dodgeDirection === 'left' && attacker.x > dodgerCenterX) {
+                        dodgeAway = true; // Esquivou para a esquerda e o ataque vem da direita
+                    } else if (dodger.dodgeDirection === 'right' && attacker.x < dodgerCenterX) {
+                        dodgeAway = true; // Esquivou para a direita e o ataque vem da esquerda
+                    }
+
+                    return dodgeAway;
+                }
+
+                return false;
+            }
+
+            /**
+             * Desenha o jogo no canvas
+             */
+            draw() {
+                // Limpa o canvas
+                this.ctx.fillStyle = '#2a2a2a';
+                this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+
+                // Desenha chão
+                this.ctx.fillStyle = '#3a3a3a';
+                this.ctx.fillRect(0, 576 - 80, this.canvas.width, 80);
+
+                // Adiciona detalhes ao chão (linhas)
+                this.ctx.strokeStyle = '#4a4a4a';
+                this.ctx.lineWidth = 2;
+                for (let i = 0; i < this.canvas.width; i += 50) {
+                    this.ctx.beginPath();
+                    this.ctx.moveTo(i, 576 - 80);
+                    this.ctx.lineTo(i + 30, 576);
+                    this.ctx.stroke();
+                }
+
+                // Desenha jogadores
+                if (!this.isGameOver) {
+                    this.player.draw(this.ctx);
+                    this.enemy.draw(this.ctx);
+                }
+
+                // Desenha barras de vida dos jogadores (no canvas)
+                this.player.drawHealthBar(
+                    this.ctx, 
+                    20 + 512 - 130, 
+                    486
+                );
+                this.enemy.drawHealthBar(
+                    this.ctx, 
+                    20 + 512 + 10, 
+                    486
+                );
+
+                // Desenha partículas
+                this.particles.updateAndDraw(this.ctx);
+            }
+
+            /**
+             * Atualiza as barras de vida na UI
+             */
+            updateHealthBars() {
+                const playerPercent = (this.player.health / this.player.maxHealth) * 100;
+                const enemyPercent = (this.enemy.health / this.enemy.maxHealth) * 100;
+
+                this.playerHealthBar.style.width = `${playerPercent}%`;
+                this.enemyHealthBar.style.width = `${enemyPercent}%`;
+            }
+
+            /**
+             * Desenha tela de game over
+             */
+            drawGameOver() {
+                // Limpa o canvas com overlay escuro
+                const gradient = this.ctx.createLinearGradient(0, 0, 0, 576);
+                gradient.addColorStop(0, 'rgba(10, 10, 20, 0.9)');
+                gradient.addColorStop(1, 'rgba(30, 30, 40, 0.8)');
+                
+                this.ctx.fillStyle = gradient;
+                this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+
+                // Desenha jogadores fantasmas
+                this.player.draw(this.ctx);
+                this.enemy.draw(this.ctx);
+            }
+
+            /**
+             * Finaliza o jogo
+             */
+            endGame(playerWon, winnerName) {
+                this.isGameOver = true;
+                
+                let message = '';
+                let color = '';
+
+                if (playerWon) {
+                    message = 'AZUL VENCEU!';
+                    color = '#4da6ff';
+                } else {
+                    message = 'VERMELHO VENCEU!';
+                    color = '#ff4d4d';
+                }
+
+                // Exibe mensagem de vitória/derrota
+                this.statusDisplay.textContent = message;
+                this.statusDisplay.style.color = color;
+                this.statusDisplay.classList.add('active');
+
+                // Efeitos visuais adicionais
+                for (let i = 0; i < 5; i++) {
+                    setTimeout(() => {
+                        ParticleSystem.createExplosion(
+                            this.canvas.width / 2 + (Math.random() - 0.5) * 300,
+                            this.canvas.height / 2 + (Math.random() - 0.5) * 150
+                        );
+                    }, i * 200);
+                }
+
+                // Desabilita controles
+                document.addEventListener('keydown', () => {});
+            }
+        }
+
+        // Inicia o jogo quando a página carregar
+        window.onload = () => {
+            const game = new Game();
+        };
+    </script>
+</body>
+</html>

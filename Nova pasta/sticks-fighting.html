@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+    <meta charset="UTF-8">
+    <title>Bastões Lutando</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            background: linear-gradient(to bottom, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+        }
+
+        .arena {
+            position: relative;
+            width: 800px;
+            height: 500px;
+        }
+
+        .stickman {
+            position: absolute;
+            bottom: 30px;
+            width: 200px;
+            height: 250px;
+        }
+
+        .head { fill: #ffccaa; stroke: #333; stroke-width: 3; }
+        .body, .arm, .leg { fill: none; stroke-width: 8; stroke-linecap: round; stroke-linejoin: round; }
+
+        /* Stickman Esquerda */
+        .stick-left { left: 50px; }
+        .stick-left .head, .stick-left .body, .stick-left .arm, .stick-left .leg { stroke: #e74c3c; }
+
+        /* Stickman Direita */
+        .stick-right { right: 50px; transform-origin: center bottom; }
+        .stick-right .head, .stick-right .body, .stick-right .arm, .stick-right .leg { stroke: #f39c12; }
+
+        /* Animações de luta */
+        
+        @keyframes fightLeft {
+            0%, 10% { transform: rotate(-5deg); }
+            15% { transform: rotate(45deg); }
+            20% { transform: rotate(-30deg); }
+            25% { transform: rotate(35deg); }
+            30% { transform: rotate(-20deg); }
+            35% { transform: rotate(50deg); }
+            40% { transform: rotate(-15deg); }
+            45% { transform: rotate(60deg); }
+            50% { transform: rotate(-80deg); }
+            55% { transform: rotate(70deg); }
+            60% { transform: rotate(-90deg); }
+            65% { transform: rotate(40deg); }
+            70% { transform: rotate(-35deg); }
+            75% { transform: rotate(25deg); }
+            80% { transform: rotate(-10deg); }
+            85%, 100% { transform: rotate(-5deg); }
+        }
+
+        @keyframes fightRight {
+            0%, 10% { transform: scaleX(-1) rotate(5deg); }
+            15% { transform: scaleX(-1) rotate(-45deg); }
+            20% { transform: scaleX(-1) rotate(30deg); }
+            25% { transform: scaleX(-1) rotate(-35deg); }
+            30% { transform: scaleX(-1) rotate(20deg); }
+            35% { transform: scaleX(-1) rotate(-50deg); }
+            40% { transform: scaleX(-1) rotate(15deg); }
+            45% { transform: scaleX(-1) rotate(-60deg); }
+            50% { transform: scaleX(-1) rotate(80deg); }
+            55% { transform: scaleX(-1) rotate(-70deg); }
+            60% { transform: scaleX(-1) rotate(90deg); }
+            65% { transform: scaleX(-1) rotate(-40deg); }
+            70% { transform: scaleX(-1) rotate(35deg); }
+            75% { transform: scaleX(-1) rotate(-25deg); }
+            80% { transform: scaleX(-1) rotate(10deg); }
+            85%, 100% { transform: scaleX(-1) rotate(5deg); }
+        }
+
+        @keyframes punchLeft {
+            0%, 92% { transform: translateX(0) rotate(-5deg); }
+            94% { transform: translateX(30px) rotate(60deg); }
+            96% { transform: translateX(-15px) rotate(-40deg); }
+            98%, 100% { transform: translateX(0) rotate(-5deg); }
+        }
+
+        @keyframes punchRight {
+            0%, 92% { transform: scaleX(-1) translateX(0) rotate(5deg); }
+            94% { transform: scaleX(-1) translateX(-30px) rotate(-60deg); }
+            96% { transform: scaleX(-1) translateX(15px) rotate(40deg); }
+            98%, 100% { transform: scaleX(-1) translateX(0) rotate(5deg); }
+        }
+
+        @keyframes duckLeft {
+            0%, 72% { transform: translateY(0) rotate(-5deg); }
+            74% { transform: translateY(30px) rotate(40deg); }
+            76% { transform: translateY(-15px) rotate(-30deg); }
+            78%, 100% { transform: translateY(0) rotate(-5deg); }
+        }
+
+        @keyframes duckRight {
+            0%, 72% { transform: scaleX(-1) translateY(0) rotate(5deg); }
+            74% { transform: scaleX(-1) translateY(-30px) rotate(-40deg); }
+            76% { transform: scaleX(-1) translateY(15px) rotate(30deg); }
+            78%, 100% { transform: scaleX(-1) translateY(0) rotate(5deg); }
+        }
+
+        @keyframes blockLeft {
+            0%, 42% { transform: translateX(0) rotate(-5deg); }
+            44% { transform: translateX(-30px) rotate(90deg); }
+            46% { transform: translateX(15px) rotate(-70deg); }
+            48%, 100% { transform: translateX(0) rotate(-5deg); }
+        }
+
+        @keyframes blockRight {
+            0%, 42% { transform: scaleX(-1) translateX(0) rotate(5deg); }
+            44% { transform: scaleX(-1) translateX(30px) rotate(-90deg); }
+            46% { transform: scaleX(-1) translateX(-15px) rotate(70deg); }
+            48%, 100% { transform: scaleX(-1) translateX(0) rotate(5deg); }
+        }
+
+        /* Aplicar animações */
+        .stick-left { animation: fightLeft 2s ease-in-out infinite; }
+        .stick-right { animation: fightRight 2s ease-in-out infinite; }
+        
+        .stick-left .arm1 { animation: punchLeft 0.3s ease-in-out infinite; transform-origin: top center; }
+        .stick-right .arm1 { animation: punchRight 0.3s ease-in-out infinite; transform-origin: top center; }
+
+        .stick-left .leg1 { animation: duckLeft 2s ease-in-out infinite; }
+        .stick-right .leg1 { animation: duckRight 2s ease-in-out infinite; }
+
+        @keyframes blockL {
+            0%, 42% { transform: rotate(-30deg); }
+            44% { transform: rotate(90deg); }
+            46% { transform: rotate(-70deg); }
+            48%, 100% { transform: rotate(-30deg); }
+        }
+
+        @keyframes blockR {
+            0%, 42% { transform: scaleX(-1) rotate(30deg); }
+            44% { transform: scaleX(-1) rotate(-90deg); }
+            46% { transform: scaleX(-1) rotate(70deg); }
+            48%, 100% { transform: scaleX(-1) rotate(30deg); }
+        }
+
+        .stick-left .arm2 { animation: blockL 0.5s ease-in-out infinite; transform-origin: top center; }
+        .stick-right .arm2 { animation: blockR 0.5s ease-in-out infinite; transform-origin: top center; }
+
+        /* Sombra */
+        .shadow {
+            position: absolute;
+            bottom: 10px;
+            width: 180px;
+            height: 20px;
+            border-radius: 50%;
+            opacity: 0.3;
+        }
+
+        .stick-left .shadow { background: #e74c3c; left: 60px; animation: fightLeft 2s ease-in-out infinite; }
+        .stick-right .shadow { background: #f39c12; right: 60px; animation: fightRight 2s ease-in-out infinite; }
+
+    </style>
+</head>
+<body>
+    <div class="arena">
+        <!-- Stickman Esquerda -->
+        <svg class="stickman stick-left" viewBox="0 0 200 250">
+            <circle cx="100" cy="40" r="25" class="head"/>
+            <line x1="100" y1="65" x2="100" y2="130" class="body"/>
+            
+            <!-- Braço 1 (punch) -->
+            <g class="arm arm1">
+                <animate attributeName="transform" 
+                    values="rotate(-30,100,70);rotate(90,100,70);rotate(-70,100,70);rotate(-30,100,70)" 
+                    dur="0.5s" repeatCount="indefinite"/>
+                <line x1="100" y1="65" x2="100" y2="90" class="arm"/>
+            </g>
+            
+            <!-- Braço 2 (block) -->
+            <line x1="100" y1="80" x2="70" y2="130" class="arm arm2"/>
+            
+            <!-- Pernas -->
+            <line x1="100" y1="130" x2="100" y2="200" class="leg leg1"/>
+            <line x1="100" y1="135" x2="140" y2="210" class="leg leg2"/>
+            
+            <!-- Sombra -->
+            <ellipse cx="100" cy="240" rx="60" ry="10" class="shadow"/>
+        </svg>
+
+        <!-- Stickman Direita -->
+        <svg class="stickman stick-right" viewBox="0 0 200 250">
+            <circle cx="100" cy="40" r="25" class="head"/>
+            <line x1="100" y1="65" x2="100" y2="130" class="body"/>
+            
+            <!-- Braço 1 (punch) -->
+            <g class="arm arm1">
+                <animate attributeName="transform" 
+                    values="rotate(30,100,70);rotate(-90,100,70);rotate(70,100,70);rotate(30,100,70)" 
+                    dur="0.5s" repeatCount="indefinite"/>
+                <line x1="100" y1="65" x2="100" y2="90" class="arm"/>
+            </g>
+            
+            <!-- Braço 2 (block) -->
+            <line x1="100" y1="80" x2="130" y2="130" class="arm arm2"/>
+            
+            <!-- Pernas -->
+            <line x1="100" y1="130" x2="100" y2="200" class="leg leg1"/>
+            <line x1="100" y1="135" x2="60" y2="210" class="leg leg2"/>
+            
+            <!-- Sombra -->
+            <ellipse cx="100" cy="240" rx="60" ry="10" class="shadow"/>
+        </svg>
+
+    </div>
+</body>
+</html>

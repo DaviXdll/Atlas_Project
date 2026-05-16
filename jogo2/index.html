@@ -1,0 +1,1220 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dungeon Crawler - Roguelike</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #1a1a2e;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            font-family: 'Courier New', monospace;
+            overflow: hidden;
+        }
+
+        #game-container {
+            background: #0f0f23;
+            padding: 20px;
+            border-radius: 15px;
+            box-shadow: 0 0 50px rgba(0, 255, 136, 0.3);
+            border: 2px solid #1a4d2e;
+        }
+
+        canvas {
+            display: block;
+            margin: 0 auto;
+            background: linear-gradient(180deg, #0a0a15 0%, #1a1a2e 100%);
+            border-radius: 10px;
+            box-shadow: inset 0 0 30px rgba(0, 0, 0, 0.5);
+        }
+
+        .ui-panel {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 15px;
+            padding: 15px;
+            background: rgba(26, 77, 46, 0.3);
+            border-radius: 10px;
+            border: 1px solid #1a4d2e;
+        }
+
+        .stat-box {
+            text-align: center;
+            min-width: 80px;
+        }
+
+        .stat-label {
+            color: #888;
+            font-size: 12px;
+            margin-bottom: 5px;
+        }
+
+        .stat-value {
+            color: #fff;
+            font-weight: bold;
+            font-size: 16px;
+        }
+
+        .hp-bar-container {
+            width: 100%;
+            height: 20px;
+            background: #333;
+            border-radius: 10px;
+            margin-top: 5px;
+            overflow: hidden;
+            border: 1px solid #444;
+        }
+
+        .hp-bar {
+            height: 100%;
+            background: linear-gradient(90deg, #ff4444, #ff6666);
+            transition: width 0.3s ease;
+        }
+
+        .xp-bar-container {
+            width: 100%;
+            height: 15px;
+            background: #333;
+            border-radius: 8px;
+            margin-top: 5px;
+            overflow: hidden;
+            border: 1px solid #444;
+        }
+
+        .xp-bar {
+            height: 100%;
+            background: linear-gradient(90deg, #44ff88, #66ffaa);
+            transition: width 0.3s ease;
+        }
+
+        .controls-info {
+            margin-top: 15px;
+            padding: 10px;
+            background: rgba(26, 77, 46, 0.2);
+            border-radius: 8px;
+            font-size: 12px;
+            color: #aaa;
+        }
+
+        .controls-info h3 {
+            color: #fff;
+            margin-bottom: 8px;
+        }
+
+        .controls-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 5px;
+        }
+
+        .control-key {
+            background: #2a2a4e;
+            padding: 5px 8px;
+            border-radius: 5px;
+            text-align: center;
+            color: #fff;
+        }
+
+        .death-screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+        }
+
+        .death-screen h2 {
+            color: #ff4444;
+            font-size: 36px;
+            margin-bottom: 20px;
+            text-shadow: 0 0 20px rgba(255, 68, 68, 0.5);
+        }
+
+        .death-screen p {
+            color: #fff;
+            font-size: 18px;
+            margin-bottom: 30px;
+        }
+
+        .restart-btn {
+            padding: 15px 40px;
+            background: linear-gradient(90deg, #ff6666, #ff4444);
+            border: none;
+            border-radius: 25px;
+            color: white;
+            font-size: 18px;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .restart-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 30px rgba(255, 68, 68, 0.5);
+        }
+
+        #level-indicator {
+            position: absolute;
+            top: -40px;
+            right: 0;
+            color: #ffcc00;
+            font-size: 20px;
+            text-shadow: 0 0 10px rgba(255, 204, 0, 0.5);
+        }
+
+        .loot-popup {
+            position: absolute;
+            pointer-events: none;
+            animation: floatUp 1s ease-out forwards;
+            font-size: 16px;
+            color: #fff;
+            text-shadow: 0 0 10px rgba(255, 255, 255, 0.8);
+        }
+
+        @keyframes floatUp {
+            0% { opacity: 1; transform: translateY(0) scale(1); }
+            100% { opacity: 0; transform: translateY(-30px) scale(1.2); }
+        }
+
+        .boss-indicator {
+            position: absolute;
+            top: -50px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: #ff66b4;
+            font-size: 18px;
+            text-shadow: 0 0 15px rgba(255, 102, 180, 0.6);
+        }
+
+        .level-up-popup {
+            position: absolute;
+            top: -60px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: #44ff88;
+            font-size: 24px;
+            text-shadow: 0 0 20px rgba(68, 255, 136, 0.8);
+        }
+
+        .damage-number {
+            position: absolute;
+            pointer-events: none;
+            font-weight: bold;
+            font-size: 20px;
+            animation: damageFloat 0.8s ease-out forwards;
+            text-shadow: 0 0 10px currentColor;
+        }
+
+        @keyframes damageFloat {
+            0% { opacity: 1; transform: translateY(0) scale(1); }
+            50% { transform: translateY(-20px) scale(1.3); }
+            100% { opacity: 0; transform: translateY(-40px) scale(1); }
+        }
+
+        .particle {
+            position: absolute;
+            pointer-events: none;
+            border-radius: 50%;
+            animation: particleFade 0.8s ease-out forwards;
+        }
+
+        @keyframes particleFade {
+            0% { opacity: 1; transform: scale(1); }
+            100% { opacity: 0; transform: scale(0.5); }
+        }
+    </style>
+</head>
+<body>
+    <div id="game-container">
+        <canvas id="gameCanvas" width="800" height="600"></canvas>
+        <div class="ui-panel">
+            <div class="stat-box">
+                <div class="stat-label">NÍVEL</div>
+                <div class="stat-value" id="level-display">1</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-label">DANO</div>
+                <div class="stat-value" id="damage-display">5-8</div>
+            </div>
+            <div class="stat-box">
+                <div class="hp-bar-container">
+                    <div class="hp-bar" id="hp-bar" style="width: 100%;"></div>
+                </div>
+                <div class="stat-label" id="hp-text">15/15</div>
+            </div>
+            <div class="stat-box">
+                <div class="xp-bar-container">
+                    <div class="xp-bar" id="xp-bar" style="width: 0%;"></div>
+                </div>
+                <div class="stat-label" id="xp-text">0/100 XP</div>
+            </div>
+        </div>
+
+        <div class="controls-info">
+            <h3>CONTROLES:</h3>
+            <div class="controls-grid">
+                <div class="control-key">W</div>
+                <div class="control-key">A</div>
+                <div class="control-key">S</div>
+                <div class="control-key">D</div>
+                <div class="control-key">↑</div>
+                <div class="control-key">←</div>
+                <div class="control-key">↓</div>
+                <div class="control-key">→</div>
+            </div>
+            <p style="margin-top: 10px; color: #888;">Mover com WASD ou setas | Clique para atacar!</p>
+        </div>
+
+        <div id="level-indicator">Dungeon Level: 1</div>
+        <div id="boss-indicator" style="display: none;"></div>
+        <div id="level-up-popup"></div>
+    </div>
+
+    <div class="death-screen" id="deathScreen">
+        <h2>VOCÊ MORREU!</h2>
+        <p>Dungeon alcançado: <span id="finalLevel">1</span></p>
+        <button class="restart-btn" onclick="game.restart()">TENTAR NOVAMENTE</button>
+    </div>
+
+    <script>
+        // Configurações do jogo
+        const TILE_SIZE = 40;
+        const COLS = 20;
+        const ROWS = 15;
+
+        // Cores temáticas
+        const COLORS = {
+            floor: '#1a3d2e',
+            wall: '#2d4a3d',
+            player: '#44ff88',
+            enemy: ['#ff6666', '#ff8888', '#ffaaaa'],
+            boss: ['#ff0066', '#ff3399', '#ff66cc'],
+            loot: ['#ffff66', '#aaeeff', '#ffffff']
+        };
+
+        // Entidades do jogo
+        class Entity {
+            constructor(x, y, type) {
+                this.x = x;
+                this.y = y;
+                this.type = type;
+                this.dead = false;
+            }
+
+            draw(ctx) {
+                return false;
+            }
+
+            takeDamage(amount) {
+                return 0;
+            }
+        }
+
+        class Player extends Entity {
+            constructor(x, y) {
+                super(x, y, 'player');
+                this.maxHp = 15;
+                this.hp = 15;
+                this.damage = 6;
+                this.xp = 0;
+                this.level = 1;
+                this.nextLevelXp = 100;
+            }
+
+            draw(ctx) {
+                // Corpo do jogador (glowing effect)
+                const glowSize = 8 + Math.sin(Date.now() / 200) * 3;
+
+                // Glow effect
+                const gradient = ctx.createRadialGradient(
+                    this.x * TILE_SIZE + TILE_SIZE/2,
+                    this.y * TILE_SIZE + TILE_SIZE/2,
+                    5,
+                    this.x * TILE_SIZE + TILE_SIZE/2,
+                    this.y * TILE_SIZE + TILE_SIZE/2,
+                    glowSize + 10
+                );
+                gradient.addColorStop(0, 'rgba(68, 255, 136, 0.4)');
+                gradient.addColorStop(1, 'transparent');
+                ctx.fillStyle = gradient;
+                ctx.fillRect(this.x * TILE_SIZE - glowSize, this.y * TILE_SIZE - glowSize,
+                           TILE_SIZE + glowSize*2, TILE_SIZE + glowSize*2);
+
+                // Corpo principal
+                const centerX = this.x * TILE_SIZE + TILE_SIZE/2;
+                const centerY = this.y * TILE_SIZE + TILE_SIZE/2;
+
+                ctx.fillStyle = COLORS.player;
+                ctx.beginPath();
+                ctx.arc(centerX, centerY, 14, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Efeito de brilho interno
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.3)';
+                ctx.beginPath();
+                ctx.arc(centerX - 4, centerY - 4, 6, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Aura ao redor
+                ctx.strokeStyle = 'rgba(68, 255, 136, 0.6)';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.arc(centerX, centerY, 17, 0, Math.PI * 2);
+                ctx.stroke();
+
+                // Barra de vida sobre o jogador
+                const hpPercent = this.hp / this.maxHp;
+                const barWidth = TILE_SIZE - 8;
+                const barHeight = 6;
+                const barX = this.x * TILE_SIZE + (TILE_SIZE - barWidth) / 2;
+                const barY = this.y * TILE_SIZE - 10;
+
+                ctx.fillStyle = '#333';
+                ctx.fillRect(barX, barY, barWidth, barHeight);
+
+                ctx.fillStyle = hpPercent < 0.5 ? '#ff4444' : '#44ff88';
+                ctx.fillRect(barX, barY, barWidth * hpPercent, barHeight);
+            }
+
+            takeDamage(amount) {
+                this.hp -= amount;
+                if (this.hp <= 0) {
+                    this.hp = 0;
+                    game.gameOver();
+                }
+
+                // Mostrar dano
+                const damageEl = document.createElement('div');
+                damageEl.className = 'damage-number';
+                damageEl.textContent = `-${amount}`;
+                damageEl.style.color = '#ff4444';
+                damageEl.style.left = (this.x * TILE_SIZE + TILE_SIZE/2 - 10) + 'px';
+                damageEl.style.top = (this.y * TILE_SIZE) + 'px';
+                document.getElementById('game-container').appendChild(damageEl);
+
+                setTimeout(() => damageEl.remove(), 800);
+
+                return amount;
+            }
+
+            gainXp(amount) {
+                this.xp += amount;
+                if (this.xp >= this.nextLevelXp) {
+                    const levelUp = Math.floor((this.xp - this.nextLevelXp) / this.nextLevelXp);
+                    this.level++;
+                    this.xp -= this.nextLevelXp;
+                    this.nextLevelXp = Math.floor(this.nextLevelXp * 1.5);
+                    this.maxHp += 3;
+                    this.hp = this.maxHp;
+                    this.damage += 2;
+
+                    // Mostrar popup de level up
+                    const popup = document.getElementById('level-up-popup');
+                    popup.innerHTML = `LEVEL UP!<br>Nível ${this.level}!<br>+${levelUp} HP<br>+${this.damage} Dano`;
+                    popup.style.display = 'block';
+                    setTimeout(() => popup.style.display = 'none', 2000);
+
+                    // Efeito visual
+                    for (let i = 0; i < 15; i++) {
+                        const particle = document.createElement('div');
+                        particle.className = 'particle';
+                        particle.style.left = (this.x * TILE_SIZE + TILE_SIZE/2) + 'px';
+                        particle.style.top = (this.y * TILE_SIZE + TILE_SIZE/2 - 10) + 'px';
+                        particle.style.width = particle.style.height = '6px';
+                        particle.style.background = '#44ff88';
+                        const angle = (Math.PI * 2 / 15) * i;
+                        const dist = 30 + Math.random() * 20;
+                        particle.style.transform = `translate(${Math.cos(angle) * dist}px, ${Math.sin(angle) * dist}px)`;
+                        document.getElementById('game-container').appendChild(particle);
+                        setTimeout(() => particle.remove(), 800);
+                    }
+
+                    game.updateStats();
+                }
+            }
+        }
+
+        class Enemy extends Entity {
+            constructor(x, y, type = 'slime') {
+                super(x, y, type);
+                this.type = type;
+
+                if (type === 'slime') {
+                    this.maxHp = 8 + game.level * 2;
+                    this.hp = this.maxHp;
+                    this.damage = 3 + Math.floor(game.level / 3);
+                    this.xpValue = 15 + game.level * 3;
+                    this.color = COLORS.enemy[0];
+                } else if (type === 'spider') {
+                    this.maxHp = 6 + game.level;
+                    this.hp = this.maxHp;
+                    this.damage = 4 + Math.floor(game.level / 2);
+                    this.xpValue = 18 + game.level * 4;
+                    this.color = COLORS.enemy[1];
+                } else if (type === 'skeleton') {
+                    this.maxHp = 5 + game.level;
+                    this.hp = this.maxHp;
+                    this.damage = 5 + Math.floor(game.level / 2);
+                    this.xpValue = 20 + game.level * 4;
+                    this.color = COLORS.enemy[2];
+                } else if (type === 'boss') {
+                    this.maxHp = 30 + game.level * 10;
+                    this.hp = this.maxHp;
+                    this.damage = 8 + Math.floor(game.level / 2);
+                    this.xpValue = 500 + game.level * 50;
+                    this.color = COLORS.boss[0];
+                }
+
+                this.moveTimer = 0;
+                this.moveInterval = 60 - Math.min(40, game.level * 2);
+            }
+
+            draw(ctx) {
+                const centerX = this.x * TILE_SIZE + TILE_SIZE/2;
+                const centerY = this.y * TILE_SIZE + TILE_SIZE/2;
+
+                // Glow effect
+                ctx.fillStyle = this.color[0];
+                ctx.beginPath();
+                ctx.arc(centerX, centerY, 14, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Detalhes do inimigo
+                if (this.type === 'slime') {
+                    ctx.fillStyle = '#336633';
+                    ctx.beginPath();
+                    ctx.ellipse(centerX - 5, centerY + 8, 6, 4, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                } else if (this.type === 'spider') {
+                    ctx.fillStyle = '#333';
+                    ctx.beginPath();
+                    ctx.moveTo(centerX - 10, centerY + 5);
+                    ctx.lineTo(centerX - 8, centerY + 12);
+                    ctx.lineTo(centerX - 6, centerY + 5);
+                    ctx.fill();
+                } else if (this.type === 'skeleton') {
+                    ctx.fillStyle = '#fff';
+                    ctx.fillRect(centerX - 4, centerY - 8, 8, 4);
+                }
+
+                // Barra de vida
+                const hpPercent = this.hp / this.maxHp;
+                const barWidth = TILE_SIZE - 8;
+                const barHeight = 5;
+                const barX = this.x * TILE_SIZE + (TILE_SIZE - barWidth) / 2;
+                const barY = this.y * TILE_SIZE - 10;
+
+                ctx.fillStyle = '#333';
+                ctx.fillRect(barX, barY, barWidth, barHeight);
+
+                ctx.fillStyle = hpPercent < 0.5 ? '#ff4444' : '#66ffaa';
+                ctx.fillRect(barX, barY, barWidth * hpPercent, barHeight);
+
+                // Boss indicator
+                if (this.type === 'boss') {
+                    const bossBarX = this.x * TILE_SIZE + 5;
+                    const bossBarY = this.y * TILE_SIZE - 20;
+                    ctx.fillStyle = '#ff66b4';
+                    ctx.font = 'bold 14px Courier New';
+                    ctx.fillText('BOSS', bossBarX, bossBarY);
+                }
+            }
+
+            takeDamage(amount) {
+                this.hp -= amount;
+
+                // Mostrar dano
+                const damageEl = document.createElement('div');
+                damageEl.className = 'damage-number';
+                damageEl.textContent = `-${amount}`;
+                damageEl.style.left = (this.x * TILE_SIZE + TILE_SIZE/2 - 10) + 'px';
+                damageEl.style.top = (this.y * TILE_SIZE) + 'px';
+                document.getElementById('game-container').appendChild(damageEl);
+
+                setTimeout(() => damageEl.remove(), 800);
+
+                if (this.hp <= 0) {
+                    this.dead = true;
+                    game.dropLoot(this.x, this.y, this.type === 'boss' ? 'health_potion' : 'gold');
+                    return amount;
+                }
+
+                // Inimigo ataca jogador
+                const player = game.player;
+                if (Math.random() < 0.15) { // 15% chance de atacar por turno
+                    const damage = this.takeDamageFromPlayer(player);
+                    return damage;
+                }
+
+                return 0;
+            }
+
+            takeDamageFromPlayer(damage) {
+                this.hp -= damage;
+
+                if (this.hp <= 0) {
+                    this.dead = true;
+                    game.dropLoot(this.x, this.y, 'gold');
+                    return damage;
+                }
+
+                // Inimigo ataca jogador
+                const player = game.player;
+                if (Math.random() < 0.15) {
+                    const dmg = this.takeDamage(player);
+                    return dmg;
+                }
+
+                return 0;
+            }
+        }
+
+        class Boss extends Enemy {
+            constructor(x, y) {
+                super(x, y, 'boss');
+                this.moveInterval = 45 - Math.min(30, game.level * 2);
+                this.attackTimer = 0;
+            }
+
+            draw(ctx) {
+                const centerX = this.x * TILE_SIZE + TILE_SIZE/2;
+                const centerY = this.y * TILE_SIZE + TILE_SIZE/2;
+
+                // Glow effect mais forte
+                ctx.fillStyle = this.color[0];
+                ctx.shadowBlur = 15;
+                ctx.shadowColor = this.color[0];
+                ctx.beginPath();
+                ctx.arc(centerX, centerY, 16, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.shadowBlur = 0;
+
+                // Detalhes do boss
+                ctx.fillStyle = '#330033';
+                ctx.fillRect(centerX - 8, centerY + 5, 16, 8);
+
+                // Barra de vida maior
+                const hpPercent = this.hp / this.maxHp;
+                const barWidth = TILE_SIZE * 2 - 12;
+                const barHeight = 8;
+                const barX = this.x * TILE_SIZE + (TILE_SIZE * 2 - barWidth) / 2;
+                const barY = this.y * TILE_SIZE - 15;
+
+                ctx.fillStyle = '#333';
+                ctx.fillRect(barX, barY, barWidth, barHeight);
+
+                ctx.fillStyle = hpPercent < 0.5 ? '#ff4444' : '#66ffaa';
+                ctx.fillRect(barX, barY, barWidth * hpPercent, barHeight);
+
+                // Boss indicator
+                const bossBarX = this.x * TILE_SIZE + 5;
+                const bossBarY = this.y * TILE_SIZE - 20;
+                ctx.fillStyle = '#ff66b4';
+                ctx.font = 'bold 16px Courier New';
+                ctx.fillText('⚠️ BOSS ⚠️', bossBarX, bossBarY);
+            }
+
+            takeDamage(amount) {
+                this.hp -= amount;
+
+                // Mostrar dano maior
+                const damageEl = document.createElement('div');
+                damageEl.className = 'damage-number';
+                damageEl.textContent = `-${amount}`;
+                damageEl.style.fontSize = '24px';
+                damageEl.style.left = (this.x * TILE_SIZE + TILE_SIZE/2 - 15) + 'px';
+                damageEl.style.top = (this.y * TILE_SIZE - 10) + 'px';
+                document.getElementById('game-container').appendChild(damageEl);
+
+                setTimeout(() => damageEl.remove(), 800);
+
+                if (this.hp <= 0) {
+                    this.dead = true;
+                    game.dropLoot(this.x, this.y, 'health_potion');
+                    game.dropLoot(this.x, this.y, 'gold');
+
+                    // Efeito de vitória
+                    for (let i = 0; i < 30; i++) {
+                        const particle = document.createElement('div');
+                        particle.className = 'particle';
+                        particle.style.left = (this.x * TILE_SIZE + TILE_SIZE/2) + 'px';
+                        particle.style.top = (this.y * TILE_SIZE + TILE_SIZE/2 - 10) + 'px';
+                        particle.style.width = particle.style.height = '8px';
+                        particle.style.background = '#ff66b4';
+                        const angle = (Math.PI * 2 / 30) * i;
+                        const dist = 40 + Math.random() * 50;
+                        particle.style.transform = `translate(${Math.cos(angle) * dist}px, ${Math.sin(angle) * dist}px)`;
+                        document.getElementById('game-container').appendChild(particle);
+                        setTimeout(() => particle.remove(), 800);
+                    }
+
+                    return amount;
+                }
+
+                // Boss ataca jogador
+                const player = game.player;
+                if (this.attackTimer <= 0) {
+                    this.attackTimer = Math.max(20, this.moveInterval - 15);
+                    const damage = this.takeDamage(player);
+                    return damage;
+                } else {
+                    this.attackTimer--;
+                }
+
+                return 0;
+            }
+        }
+
+        class Loot extends Entity {
+            constructor(x, y, type) {
+                super(x, y, 'loot');
+                this.type = type;
+                this.timer = 0;
+                this.maxTimer = 300; // 5 segundos
+            }
+
+            draw(ctx) {
+                if (this.timer > 0 && this.timer < this.maxTimer) {
+                    const centerX = this.x * TILE_SIZE + TILE_SIZE/2;
+                    const centerY = this.y * TILE_SIZE + TILE_SIZE/2;
+
+                    // Glow effect
+                    ctx.fillStyle = COLORS.loot[0];
+                    ctx.beginPath();
+                    ctx.arc(centerX, centerY, 10, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    // Ícone do item
+                    if (this.type === 'gold') {
+                        ctx.fillStyle = '#ffff66';
+                        ctx.font = 'bold 20px Arial';
+                        ctx.fillText('$', centerX - 5, centerY + 4);
+                    } else if (this.type === 'health_potion') {
+                        ctx.fillStyle = '#ff6666';
+                        ctx.font = 'bold 18px Arial';
+                        ctx.fillText('♥', centerX - 7, centerY + 5);
+                    }
+
+                    // Timer visual
+                    const progress = this.timer / this.maxTimer;
+                    ctx.strokeStyle = `rgba(255, 255, 255, ${1 - progress})`;
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    ctx.arc(centerX, centerY, 14, -Math.PI/2, (-Math.PI/2) + Math.PI * 2 * (1 - progress));
+                    ctx.stroke();
+                } else {
+                    this.dead = true;
+                }
+            }
+
+            collect() {
+                if (this.type === 'gold') {
+                    game.addGold(50);
+                } else if (this.type === 'health_potion') {
+                    const healAmount = 10 + Math.floor(game.level / 2);
+                    const player = game.player;
+                    player.hp = Math.min(player.maxHp, player.hp + healAmount);
+
+                    // Efeito de cura
+                    for (let i = 0; i < 10; i++) {
+                        const particle = document.createElement('div');
+                        particle.className = 'particle';
+                        particle.style.left = (this.x * TILE_SIZE + TILE_SIZE/2) + 'px';
+                        particle.style.top = (this.y * TILE_SIZE + TILE_SIZE/2 - 10) + 'px';
+                        particle.style.width = particle.style.height = '6px';
+                        particle.style.background = '#44ff88';
+                        const angle = (Math.PI * 2 / 10) * i;
+                        const dist = 30 + Math.random() * 20;
+                        particle.style.transform = `translate(${Math.cos(angle) * dist}px, ${Math.sin(angle) * dist}px)`;
+                        document.getElementById('game-container').appendChild(particle);
+                        setTimeout(() => particle.remove(), 800);
+                    }
+
+                    game.showLootPopup(this.x, this.y, `+${healAmount} HP!`);
+                }
+            }
+        }
+
+        // Jogo principal
+        class Game {
+            constructor() {
+                this.canvas = document.getElementById('gameCanvas');
+                this.ctx = this.canvas.getContext('2d');
+                this.player = null;
+                this.enemies = [];
+                this.loot = [];
+                this.level = 1;
+                this.gold = 0;
+                this.isRunning = false;
+
+                // Input
+                this.keys = {};
+                this.setupInput();
+
+                // Iniciar jogo
+                this.startLevel();
+            }
+
+            setupInput() {
+                document.addEventListener('keydown', (e) => {
+                    this.keys[e.key.toLowerCase()] = true;
+                    this.keys[e.code] = true;
+                });
+
+                document.addEventListener('keyup', (e) => {
+                    this.keys[e.key.toLowerCase()] = false;
+                    this.keys[e.code] = false;
+                });
+
+                this.canvas.addEventListener('click', () => {
+                    if (!this.isRunning) return;
+
+                    // Atacar inimigo mais próximo
+                    let closestDist = Infinity;
+                    let target = null;
+
+                    for (const enemy of this.enemies) {
+                        const dx = (enemy.x - this.player.x) * TILE_SIZE;
+                        const dy = (enemy.y - this.player.y) * TILE_SIZE;
+                        const dist = Math.sqrt(dx*dx + dy*dy);
+
+                        if (dist < closestDist && !enemy.dead) {
+                            closestDist = dist;
+                            target = enemy;
+                        }
+                    }
+
+                    if (target) {
+                        this.attack(target);
+                    }
+                });
+            }
+
+            startLevel() {
+                // Criar jogador no canto superior esquerdo
+                this.player = new Player(1, 1);
+                this.enemies = [];
+                this.loot = [];
+                this.isRunning = true;
+
+                document.getElementById('deathScreen').style.display = 'none';
+                document.getElementById('level-indicator').textContent = `Dungeon Level: ${this.level}`;
+
+                // Mostrar boss indicator se for boss level
+                const isBossLevel = this.level % 5 === 0;
+                const bossIndicator = document.getElementById('boss-indicator');
+                if (isBossLevel) {
+                    bossIndicator.style.display = 'block';
+                } else {
+                    bossIndicator.style.display = 'none';
+                }
+
+                // Gerar dungeon
+                this.generateDungeon();
+
+                // Spawnar inimigos
+                this.spawnEnemies();
+
+                // Spawnar loot
+                this.spawnLoot();
+
+                this.updateStats();
+            }
+
+            generateDungeon() {
+                const centerX = Math.floor(COLS / 2);
+                const centerY = Math.floor(ROWS / 2);
+
+                for (let y = 0; y < ROWS; y++) {
+                    for (let x = 0; x < COLS; x++) {
+                        // Bordas são paredes
+                        if (x === 0 || x === COLS - 1 || y === 0 || y === ROWS - 1) {
+                            this.ctx.fillStyle = COLORS.wall;
+                            this.ctx.fillRect(x * TILE_SIZE, y * TILE_SIZE, TILE_SIZE, TILE_SIZE);
+                        } else {
+                            // Paredes aleatórias (20% chance)
+                            if (Math.random() < 0.2) {
+                                this.ctx.fillStyle = COLORS.wall;
+                                this.ctx.fillRect(x * TILE_SIZE, y * TILE_SIZE, TILE_SIZE, TILE_SIZE);
+                            } else {
+                                // Chão com variação sutil
+                                const variation = Math.sin(x * 0.3 + y * 0.2) * 10;
+                                this.ctx.fillStyle = `rgba(26, 61, 46, ${0.5 + variation/100})`;
+                                this.ctx.fillRect(x * TILE_SIZE, y * TILE_SIZE, TILE_SIZE, TILE_SIZE);
+                            }
+
+                            // Grid sutil no chão
+                            this.ctx.strokeStyle = 'rgba(37, 89, 70, 0.2)';
+                            this.ctx.lineWidth = 1;
+                            this.ctx.strokeRect(x * TILE_SIZE + 5, y * TILE_SIZE + 5, TILE_SIZE - 10, TILE_SIZE - 10);
+                        }
+                    }
+                }
+
+                // Desenhar jogador
+                if (this.player) {
+                    this.player.draw(this.ctx);
+                }
+
+                // Desenhar inimigos
+                for (const enemy of this.enemies) {
+                    if (!enemy.dead) {
+                        enemy.draw(this.ctx);
+                    }
+                }
+
+                // Desenhar loot
+                for (const item of this.loot) {
+                    if (!item.dead) {
+                        item.draw(this.ctx);
+                    }
+                }
+            }
+
+            spawnEnemies() {
+                const numEnemies = 3 + Math.floor(this.level / 2);
+
+                // Boss em níveis múltiplos de 5
+                let bossSpawned = false;
+                if (this.level % 5 === 0) {
+                    this.enemies.push(new Boss(centerX, centerY));
+                    bossSpawned = true;
+                }
+
+                for (let i = 0; i < numEnemies - (bossSpawned ? 1 : 0); i++) {
+                    let x, y, type;
+
+                    // Tipos de inimigos baseados no nível
+                    const enemyTypes = ['slime', 'spider', 'skeleton'];
+                    if (this.level > 3) enemyTypes.push('boss');
+
+                    do {
+                        x = Math.floor(Math.random() * (COLS - 2)) + 1;
+                        y = Math.floor(Math.random() * (ROWS - 2)) + 1;
+                        type = enemyTypes[Math.floor(Math.random() * enemyTypes.length)];
+
+                    } while ((x === this.player.x && y === this.player.y) ||
+                           (this.enemies.some(e => !e.dead && e.x === x && e.y === y)));
+
+                    if (type !== 'boss') {
+                        this.enemies.push(new Enemy(x, y, type));
+                    }
+                }
+            }
+
+            spawnLoot() {
+                const numGold = 2 + Math.floor(this.level / 3);
+
+                for (let i = 0; i < numGold; i++) {
+                    let x, y;
+
+                    do {
+                        x = Math.floor(Math.random() * (COLS - 2)) + 1;
+                        y = Math.floor(Math.random() * (ROWS - 2)) + 1;
+
+                    } while ((x === this.player.x && y === this.player.y) ||
+                           (this.enemies.some(e => !e.dead && e.x === x && e.y === y)));
+
+                    this.loot.push(new Loot(x, y, 'gold'));
+                }
+
+                // Chance de poção
+                if (Math.random() < 0.3 + this.level * 0.02) {
+                    let x, y;
+
+                    do {
+                        x = Math.floor(Math.random() * (COLS - 2)) + 1;
+                        y = Math.floor(Math.random() * (ROWS - 2)) + 1;
+
+                    } while ((x === this.player.x && y === this.player.y) ||
+                           (this.enemies.some(e => !e.dead && e.x === x && e.y === y)));
+
+                    this.loot.push(new Loot(x, y, 'health_potion'));
+                }
+            }
+
+            attack(target) {
+                const damage = Math.floor(this.player.damage * (0.8 + Math.random() * 0.4));
+
+                // Animação de ataque
+                this.ctx.save();
+                const centerX = this.player.x * TILE_SIZE + TILE_SIZE/2;
+                const centerY = this.player.y * TILE_SIZE + TILE_SIZE/2;
+
+                // Efeito de golpe
+                ctx.strokeStyle = '#fff';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.arc(centerX, centerY, 25, -0.5, 0.5);
+                ctx.stroke();
+
+                this.ctx.restore();
+
+                target.takeDamage(damage);
+            }
+
+            movePlayer() {
+                if (!this.player) return;
+
+                let dx = 0;
+                let dy = 0;
+
+                if (this.keys['w'] || this.keys['arrowup']) dy = -1;
+                else if (this.keys['s'] || this.keys['arrowdown']) dy = 1;
+                else if (this.keys['a'] || this.keys['arrowleft']) dx = -1;
+                else if (this.keys['d'] || this.keys['arrowright']) dx = 1;
+
+                if (dx !== 0 || dy !== 0) {
+                    const newX = this.player.x + dx;
+                    const newY = this.player.y + dy;
+
+                    // Verificar colisão com paredes
+                    if (!(newX === 0 || newX === COLS - 1 || newY === 0 || newY === ROWS - 1)) {
+                        // Verificar colisão com inimigos
+                        let canMove = true;
+                        for (const enemy of this.enemies) {
+                            if (!enemy.dead && enemy.x === newX && enemy.y === newY) {
+                                canMove = false;
+                                break;
+                            }
+                        }
+
+                        // Verificar colisão com loot
+                        for (const item of this.loot) {
+                            if (!item.dead && item.x === newX && item.y === newY) {
+                                item.collect();
+                                canMove = true;
+                                break;
+                            }
+                        }
+
+                        if (canMove) {
+                            this.player.x = newX;
+                            this.player.y = newY;
+                        } else {
+                            // Atacar inimigo se estiver colidindo
+                            for (const enemy of this.enemies) {
+                                if (!enemy.dead && enemy.x === newX && enemy.y === newY) {
+                                    const damage = Math.floor(this.player.damage * (0.8 + Math.random() * 0.4));
+                                    enemy.takeDamage(damage);
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // Verificar vitória ao chegar no centro
+                const centerX = Math.floor(COLS / 2);
+                const centerY = Math.floor(ROWS / 2);
+                if (this.player.x === centerX && this.player.y === centerY) {
+                    this.levelUp();
+                }
+            }
+
+            levelUp() {
+                this.level++;
+
+                // Limpar inimigos e loot
+                this.enemies = [];
+                this.loot = [];
+
+                document.getElementById('level-indicator').textContent = `Dungeon Level: ${this.level}`;
+
+                // Boss indicator
+                const bossIndicator = document.getElementById('boss-indicator');
+                if (this.level % 5 === 0) {
+                    bossIndicator.style.display = 'block';
+                } else {
+                    bossIndicator.style.display = 'none';
+                }
+
+                this.generateDungeon();
+                this.spawnEnemies();
+                this.spawnLoot();
+            }
+
+            dropLoot(x, y, type) {
+                if (type === 'gold') {
+                    const numGold = 1 + Math.floor(Math.random() * 2);
+                    for (let i = 0; i < numGold; i++) {
+                        this.loot.push(new Loot(x, y, 'gold'));
+                    }
+                } else if (type === 'health_potion') {
+                    this.loot.push(new Loot(x, y, 'health_potion'));
+                }
+            }
+
+            addGold(amount) {
+                this.gold += amount;
+
+                // Mostrar popup de loot
+                const popup = document.createElement('div');
+                popup.className = 'loot-popup';
+                popup.textContent = `+${amount} Gold!`;
+                popup.style.left = (this.player.x * TILE_SIZE + TILE_SIZE/2) + 'px';
+                popup.style.top = (this.player.y * TILE_SIZE - 30) + 'px';
+                document.getElementById('game-container').appendChild(popup);
+
+                setTimeout(() => popup.remove(), 1000);
+            }
+
+            showLootPopup(x, y, text) {
+                const popup = document.createElement('div');
+                popup.className = 'loot-popup';
+                popup.textContent = text;
+                popup.style.left = (x * TILE_SIZE + TILE_SIZE/2 - 40) + 'px';
+                popup.style.top = (y * TILE_SIZE - 30) + 'px';
+                document.getElementById('game-container').appendChild(popup);
+
+                setTimeout(() => popup.remove(), 1000);
+            }
+
+            updateStats() {
+                const player = this.player;
+
+                // Atualizar UI
+                document.getElementById('level-display').textContent = player.level;
+                document.getElementById('damage-display').textContent = `${player.damage}-${player.damage + 2}`;
+
+                const hpPercent = (player.hp / player.maxHp) * 100;
+                document.getElementById('hp-bar').style.width = `${hpPercent}%`;
+                document.getElementById('hp-text').textContent = `${player.hp}/${player.maxHp} HP`;
+
+                const xpPercent = (player.xp / player.nextLevelXp) * 100;
+                document.getElementById('xp-bar').style.width = `${xpPercent}%`;
+                document.getElementById('xp-text').textContent = `${player.xp}/${player.nextLevelXp} XP`;
+            }
+
+            gameOver() {
+                this.isRunning = false;
+                document.getElementById('finalLevel').textContent = this.level;
+                document.getElementById('deathScreen').style.display = 'flex';
+            }
+
+            restart() {
+                this.level = 1;
+                this.gold = 0;
+                this.startLevel();
+            }
+
+            update() {
+                if (!this.isRunning) return;
+
+                // Mover jogador
+                this.movePlayer();
+
+                // Atualizar inimigos
+                for (const enemy of this.enemies) {
+                    if (!enemy.dead) {
+                        enemy.takeDamage(0); // Verifica se deve atacar
+                    }
+                }
+
+                // Atualizar loot timers
+                for (const item of this.loot) {
+                    if (!item.dead) {
+                        item.timer++;
+                    }
+                }
+
+                // Limpar inimigos mortos
+                this.enemies = this.enemies.filter(e => !e.dead);
+                this.loot = this.loot.filter(l => !l.dead);
+
+                // Gerar novos inimigos periodicamente
+                if (Math.random() < 0.02 + this.level * 0.005) {
+                    const centerX = Math.floor(COLS / 2);
+                    const centerY = Math.floor(ROWS / 2);
+
+                    let x, y, type;
+                    do {
+                        x = Math.floor(Math.random() * (COLS - 2)) + 1;
+                        y = Math.floor(Math.random() * (ROWS - 2)) + 1;
+                        type = 'slime';
+
+                    } while ((x === this.player.x && y === this.player.y) ||
+                           (this.enemies.some(e => !e.dead && e.x === x && e.y === y)));
+
+                    this.enemies.push(new Enemy(x, y, type));
+                }
+
+                // Gerar loot periodicamente
+                if (Math.random() < 0.01 + this.level * 0.002) {
+                    let x, y;
+
+                    do {
+                        x = Math.floor(Math.random() * (COLS - 2)) + 1;
+                        y = Math.floor(Math.random() * (ROWS - 2)) + 1;
+
+                    } while ((x === this.player.x && y === this.player.y) ||
+                           (this.enemies.some(e => !e.dead && e.x === x && e.y === y)));
+
+                    const lootType = Math.random() < 0.7 ? 'gold' : 'health_potion';
+                    this.loot.push(new Loot(x, y, lootType));
+                }
+
+                // Boss aparece periodicamente em níveis múltiplos de 5
+                if (this.level % 5 === 0 && Math.random() < 0.01) {
+                    const centerX = Math.floor(COLS / 2);
+                    const centerY = Math.floor(ROWS / 2);
+
+                    let x, y;
+                    do {
+                        x = Math.floor(Math.random() * (COLS - 2)) + 1;
+                        y = Math.floor(Math.random() * (ROWS - 2)) + 1;
+
+                    } while ((x === this.player.x && y === this.player.y) ||
+                           (this.enemies.some(e => !e.dead && e.x === x && e.y === y)));
+
+                    this.enemies.push(new Boss(x, y));
+                }
+
+                // Atualizar UI
+                this.updateStats();
+
+                // Redesenhar
+                this.generateDungeon();
+            }
+
+            draw() {
+                if (!this.isRunning) return;
+
+                this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+
+                // Desenhar dungeon
+                this.generateDungeon();
+            }
+
+            loop() {
+                if (this.isRunning) {
+                    this.update();
+                    this.draw();
+                    requestAnimationFrame(() => this.loop());
+                }
+            }
+        }
+
+        // Iniciar jogo quando a página carregar
+        let game;
+        window.onload = () => {
+            game = new Game();
+            game.loop();
+        };
+    </script>
+</body>
+</html>

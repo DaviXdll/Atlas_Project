@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Neon Rogue</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            background: #0a0a0a;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            overflow: hidden;
+        }
+        #gameContainer {
+            display: flex;
+            gap: 20px;
+            padding: 20px;
+        }
+        #gameCanvas {
+            border: 3px solid #333;
+            border-radius: 8px;
+            box-shadow: 0 0 30px rgba(0, 255, 255, 0.2);
+        }
+        #ui {
+            color: #fff;
+            width: 200px;
+        }
+        .stat {
+            margin-bottom: 15px;
+            padding: 10px;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            border-radius: 8px;
+            border-left: 4px solid #00ffff;
+        }
+        .stat h3 {
+            color: #00ffff;
+            margin-bottom: 5px;
+            font-size: 14px;
+        }
+        .stat p {
+            font-size: 24px;
+            font-weight: bold;
+        }
+        .stat small {
+            color: #888;
+            font-size: 12px;
+        }
+        #log {
+            margin-top: 20px;
+            height: 200px;
+            overflow-y: auto;
+            background: rgba(0, 0, 0, 0.5);
+            border-radius: 8px;
+            padding: 10px;
+            font-size: 12px;
+            border: 1px solid #333;
+        }
+        #log p {
+            margin: 5px 0;
+            opacity: 0.8;
+        }
+        .health-bar {
+            width: 100%;
+            height: 20px;
+            background: #333;
+            border-radius: 10px;
+            overflow: hidden;
+            margin-top: 5px;
+        }
+        .health-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #ff4444, #ff6666);
+            transition: width 0.3s;
+            border-radius: 10px;
+        }
+        .xp-bar {
+            width: 100%;
+            height: 8px;
+            background: #333;
+            border-radius: 4px;
+            margin-top: 5px;
+        }
+        .xp-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #00ffff, #00aaaa);
+            border-radius: 4px;
+            transition: width 0.3s;
+        }
+        #startScreen, #gameOverScreen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.9);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            color: #fff;
+            z-index: 100;
+        }
+        #startScreen h1, #gameOverScreen h1 {
+            font-size: 48px;
+            color: #00ffff;
+            text-shadow: 0 0 20px #00ffff;
+            margin-bottom: 20px;
+        }
+        #startScreen p, #gameOverScreen p {
+            font-size: 18px;
+            margin-bottom: 30px;
+            color: #aaa;
+        }
+        button {
+            padding: 15px 40px;
+            font-size: 20px;
+            background: linear-gradient(135deg, #00ffff 0%, #00aaaa 100%);
+            border: none;
+            border-radius: 8px;
+            color: #000;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s;
+        }
+        button:hover {
+            transform: scale(1.1);
+            box-shadow: 0 0 30px rgba(0, 255, 255, 0.5);
+        }
+        .hidden {
+            display: none !important;
+        }
+        #minimap {
+            margin-top: 15px;
+            background: rgba(0, 0, 0, 0.5);
+            border-radius: 8px;
+            padding: 10px;
+            border: 1px solid #333;
+        }
+        #minimapCanvas {
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body>
+    <div id="startScreen">
+        <h1>NEON ROGUE</h1>
+        <p>Explore. Fight. Survive.</p>
+        <button onclick="startGame()">START</button>
+    </div>
+
+    <div id="gameOverScreen" class="hidden">
+        <h1>GAME OVER</h1>
+        <p>Score: <span id="finalScore">0</span></p>
+        <p>Level: <span id="finalLevel">0</span></p>
+        <button onclick="restartGame()">TRY AGAIN</button>
+    </div>
+
+    <div id="gameContainer">
+        <canvas id="gameCanvas" width="800" height="600"></canvas>
+        <div id="ui">
+            <div class="stat">
+                <h3>HEALTH</h3>
+                <div class="health-bar">
+                    <div class="health-fill" id="healthBar" style="width: 100%"></div>
+                </div>
+                <small><span id="healthText">100/100</span></small>
+            </div>
+            <div class="stat">
+                <h3>LEVEL</h3>
+                <p id="levelText">1</p>
+                <div class="xp-bar">
+                    <div class="xp-fill" id="xpBar" style="width: 0%"></div>
+                </div>
+                <small><span id="xpText">0/100 XP</span></small>
+            </div>
+            <div class="stat">
+                <h3>SCORE</h3>
+                <p id="scoreText">0</p>
+            </div>
+            <div class="stat">
+                <h3>FLOOR</h3>
+                <p id="floorText">1</p>
+            </div>
+            <div id="minimap">
+                <canvas id="minimapCanvas" width="180" height="180"></canvas>
+            </div>
+            <div id="log"></div>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const minimapCanvas = document.getElementById('minimapCanvas');
+        const minimapCtx = minimapCanvas.getContext('2d');
+
+        const TILE_SIZE = 40;
+        const COLS = 20;
+        const ROWS = 15;
+
+        let gameRunning = false;
+        let player = {};
+        let enemies = [];
+        let items = [];
+        let particles = [];
+        let map = [];
+        let floor = 1;
+        let score = 0;
+        let turn = 0;
+
+        const TILE_WALL = 0;
+        const TILE_FLOOR = 1;
+        const TILE_DOOR = 2;
+
+        const ENEMY_TYPES = [
+            { name: 'Slime', color: '#00ff00', hp: 30, damage: 5, xp: 20, speed: 0.3 },
+            { name: 'Ghost', color: '#8888ff', hp: 40, damage: 8, xp: 30, speed: 0.5 },
+            { name: 'Demon', color: '#ff4444', hp: 60, damage: 12, xp: 50, speed: 0.7 },
+            { name: 'Boss', color: '#ff00ff', hp: 150, damage: 20, xp: 200, speed: 0.4 }
+        ];
+
+        function log(msg, color = '#fff') {
+            const logEl = document.getElementById('log');
+            const p = document.createElement('p');
+            p.textContent = `> ${msg}`;
+            p.style.color = color;
+            logEl.insertBefore(p, logEl.firstChild);
+            if (logEl.children.length > 20) {
+                logEl.removeChild(logEl.lastChild);
+            }
+        }
+
+        function generateMap() {
+            map = [];
+            for (let y = 0; y < ROWS; y++) {
+                map[y] = [];
+                for (let x = 0; x < COLS; x++) {
+                    map[y][x] = TILE_WALL;
+                }
+            }
+
+            const rooms = [];
+            const minSize = 3;
+            const maxSize = 6;
+            const maxRooms = 8;
+
+            for (let i = 0; i < maxRooms; i++) {
+                const w = Math.floor(Math.random() * (maxSize - minSize + 1)) + minSize;
+                const h = Math.floor(Math.random() * (maxSize - minSize + 1)) + minSize;
+                const x = Math.floor(Math.random() * (COLS - w - 2)) + 1;
+                const y = Math.floor(Math.random() * (ROWS - h - 2)) + 1;
+
+                let overlaps = false;
+                for (const room of rooms) {
+                    if (x < room.x + room.w + 1 && x + w + 1 > room.x &&
+                        y < room.y + room.h + 1 && y + h + 1 > room.y) {
+                        overlaps = true;
+                        break;
+                    }
+                }
+
+                if (!overlaps) {
+                    rooms.push({ x, y, w, h });
+                    for (let ry = y; ry < y + h; ry++) {
+                        for (let rx = x; rx < x + w; rx++) {
+                            map[ry][rx] = TILE_FLOOR;
+                        }
+                    }
+                }
+            }
+
+            for (let i = 0; i < rooms.length - 1; i++) {
+                const r1 = rooms[i];
+                const r2 = rooms[i + 1];
+                const c1 = { x: Math.floor(r1.x + r1.w / 2), y: Math.floor(r1.y + r1.h / 2) };
+                const c2 = { x: Math.floor(r2.x + r2.w / 2), y: Math.floor(r2.y + r2.h / 2) };
+
+                if (Math.random() < 0.5) {
+                    carveH(c1.x, c2.x, c1.y);
+                    carveV(c1.y, c2.y, c2.x);
+                } else {
+                    carveV(c1.y, c2.y, c1.x);
+                    carveH(c1.x, c2.x, c2.y);
+                }
+            }
+
+            const entrance = rooms[0];
+            player.x = entrance.x + Math.floor(entrance.w / 2);
+            player.y = entrance.y + Math.floor(entrance.h / 2);
+
+            const exit = rooms[rooms.length - 1];
+            const exitX = exit.x + Math.floor(exit.w / 2);
+            const exitY = exit.y + Math.floor(exit.h / 2);
+            map[exitY][exitX] = TILE_DOOR;
+
+            enemies = [];
+            const enemyCount = Math.floor(3 + floor * 1.5 + Math.random() * 3);
+            for (let i = 0; i < enemyCount; i++) {
+                const room = rooms[Math.floor(Math.random() * rooms.length)];
+                const ex = room.x + Math.floor(Math.random() * room.w);
+                const ey = room.y + Math.floor(Math.random() * room.h);
+                if (map[ey][ex] === TILE_FLOOR && (ex !== player.x || ey !== player.y)) {
+                    const typeIdx = Math.min(Math.floor(floor / 2) + Math.floor(Math.random() * 2), ENEMY_TYPES.length - 2);
+                    const type = ENEMY_TYPES[typeIdx];
+                    enemies.push({
+                        x: ex,
+                        y: ey,
+                        ...type,
+                        maxHp: type.hp,
+                        id: Math.random()
+                    });
+                }
+            }
+
+            items = [];
+            const itemCount = Math.floor(2 + Math.random() * 3);
+            for (let i = 0; i < itemCount; i++) {
+                const room = rooms[Math.floor(Math.random() * rooms.length)];
+                const ix = room.x + Math.floor(Math.random() * room.w);
+                const iy = room.y + Math.floor(Math.random() * room.h);
+                if (map[iy][ix] === TILE_FLOOR && (ix !== player.x || iy !== player.y)) {
+                    const types = ['health', 'power', 'speed'];
+                    items.push({
+                        x: ix,
+                        y: iy,
+                        type: types[Math.floor(Math.random() * types.length)]
+                    });
+                }
+            }
+        }
+
+        function carveH(x1, x2, y) {
+            for (let x = Math.min(x1, x2); x <= Math.max(x1, x2); x++) {
+                if (y > 0 && y < ROWS - 1 && x > 0 && x < COLS - 1) {
+                    map[y][x] = TILE_FLOOR;
+                }
+            }
+        }
+
+        function carveV(y1, y2, x) {
+            for (let y = Math.min(y1, y2); y <= Math.max(y1, y2); y++) {
+                if (y > 0 && y < ROWS - 1 && x > 0 && x < COLS - 1) {
+                    map[y][x] = TILE_FLOOR;
+                }
+            }
+        }
+
+        function spawnParticles(x, y, color, count = 10) {
+            for (let i = 0; i < count; i++) {
+                particles.push({
+                    x: x * TILE_SIZE + TILE_SIZE / 2,
+                    y: y * TILE_SIZE + TILE_SIZE / 2,
+                    vx: (Math.random() - 0.5) * 4,
+                    vy: (Math.random() - 0.5) * 4,
+                    life: 1,
+                    color
+                });
+            }
+        }
+
+        function updateParticles() {
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const p = particles[i];
+                p.x += p.vx;
+                p.y += p.vy;
+                p.life -= 0.03;
+                if (p.life <= 0) {
+                    particles.splice(i, 1);
+                }
+            }
+        }
+
+        function drawParticles() {
+            for (const p of particles) {
+                ctx.globalAlpha = p.life;
+                ctx.fillStyle = p.color;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, 3, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            ctx.globalAlpha = 1;
+        }
+
+        function draw() {
+            ctx.fillStyle = '#0a0a0a';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            for (let y = 0; y < ROWS; y++) {
+                for (let x = 0; x < COLS; x++) {
+                    const px = x * TILE_SIZE;
+                    const py = y * TILE_SIZE;
+                    
+                    if (map[y][x] === TILE_WALL) {
+                        ctx.fillStyle = '#1a1a2e';
+                        ctx.fillRect(px, py, TILE_SIZE, TILE_SIZE);
+                        ctx.fillStyle = '#2a2a4e';
+                        ctx.fillRect(px + 2, py + 2, TILE_SIZE - 4, TILE_SIZE - 4);
+                    } else if (map[y][x] === TILE_FLOOR) {
+                        ctx.fillStyle = '#0d0d1a';
+                        ctx.fillRect(px, py, TILE_SIZE, TILE_SIZE);
+                        ctx.fillStyle = '#151525';
+                        ctx.fillRect(px + 1, py + 1, TILE_SIZE - 2, TILE_SIZE - 2);
+                    } else if (map[y][x] === TILE_DOOR) {
+                        ctx.fillStyle = '#00ffff';
+                        ctx.fillRect(px + 5, py + 5, TILE_SIZE - 10, TILE_SIZE - 10);
+                        ctx.fillStyle = '#00ffff';
+                        ctx.globalAlpha = 0.3 + Math.sin(turn * 0.1) * 0.2;
+                        ctx.fillRect(px + 10, py + 10, TILE_SIZE - 20, TILE_SIZE - 20);
+                        ctx.globalAlpha = 1;
+                    }
+                }
+            }
+
+            for (const item of items) {
+                const px = item.x * TILE_SIZE + TILE_SIZE / 2;
+                const py = item.y * TILE_SIZE + TILE_SIZE / 2;
+                ctx.fillStyle = item.type === 'health' ? '#ff4444' : 
+                               item.type === 'power' ? '#ffaa00' : '#00aaff';
+                ctx.beginPath();
+                ctx.arc(px, py + Math.sin(turn * 0.1) * 3, 8, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = '#fff';
+                ctx.font = '12px Arial';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(item.type === 'health' ? '+' : item.type === 'power' ? '⚔' : '⚡', px, py);
+            }
+
+            for (const enemy of enemies) {
+                const px = enemy.x * TILE_SIZE;
+                const py = enemy.y * TILE_SIZE;
+                
+                ctx.fillStyle = enemy.color;
+                ctx.shadowColor = enemy.color;
+                ctx.shadowBlur = 10;
+                
+                if (enemy.name === 'Slime') {
+                    ctx.beginPath();
+                    ctx.arc(px + TILE_SIZE/2, py + TILE_SIZE/2 + Math.sin(turn * 0.15) * 2, TILE_SIZE/2 - 5, 0, Math.PI * 2);
+                    ctx.fill();
+                } else if (enemy.name === 'Ghost') {
+                    ctx.globalAlpha = 0.7;
+                    ctx.beginPath();
+                    ctx.moveTo(px + TILE_SIZE/2, py + 5);
+                    ctx.lineTo(px + TILE_SIZE - 5, py + TILE_SIZE - 5);
+                    ctx.lineTo(px + 5, py + TILE_SIZE - 5);
+                    ctx.closePath();
+                    ctx.fill();
+                    ctx.globalAlpha = 1;
+                } else if (enemy.name === 'Boss' || enemy.name === 'Demon') {
+                    ctx.fillRect(px + 5, py + 5, TILE_SIZE - 10, TILE_SIZE - 10);
+                    ctx.fillStyle = '#000';
+                    ctx.fillRect(px + 10, py + 10, 5, 5);
+                    ctx.fillRect(px + 22, py + 10, 5, 5);
+                }
+                
+                ctx.shadowBlur = 0;
+
+                const hpPercent = enemy.hp / enemy.maxHp;
+                ctx.fillStyle = '#333';
+                ctx.fillRect(px + 2, py + TILE_SIZE - 8, TILE_SIZE - 4, 4);
+                ctx.fillStyle = hpPercent > 0.5 ? '#00ff00' : hpPercent > 0.25 ? '#ffff00' : '#ff0000';
+                ctx.fillRect(px + 2, py + TILE_SIZE - 8, (TILE_SIZE - 4) * hpPercent, 4);
+            }
+
+            const playerColor = `hsl(${(turn * 2) % 360}, 100%, 50%)`;
+            ctx.fillStyle = playerColor;
+            ctx.shadowColor = playerColor;
+            ctx.shadowBlur = 15;
+            ctx.beginPath();
+            ctx.arc(
+                player.x * TILE_SIZE + TILE_SIZE / 2,
+                player.y * TILE_SIZE + TILE_SIZE / 2,
+                TILE_SIZE / 2 - 3,
+                0, Math.PI * 2
+            );
+            ctx.fill();
+            ctx.shadowBlur = 0;
+
+            drawParticles();
+
+            minimapCtx.fillStyle = '#000';
+            minimapCtx.fillRect(0, 0, minimapCanvas.width, minimapCanvas.height);
+            const mmTileW = minimapCanvas.width / COLS;
+            const mmTileH = minimapCanvas.height / ROWS;
+            for (let y = 0; y < ROWS; y++) {
+                for (let x = 0; x < COLS; x++) {
+                    if (map[y][x] === TILE_WALL) {
+                        minimapCtx.fillStyle = '#333';
+                    } else if (map[y][x] === TILE_DOOR) {
+                        minimapCtx.fillStyle = '#00ffff';
+                    } else {
+                        minimapCtx.fillStyle = '#666';
+                    }
+                    minimapCtx.fillRect(x * mmTileW, y * mmTileH, mmTileW, mmTileH);
+                }
+            }
+            minimapCtx.fillStyle = '#00ffff';
+            minimapCtx.fillRect(player.x * mmTileW, player.y * mmTileH, mmTileW, mmTileH);
+            for (const enemy of enemies) {
+                minimapCtx.fillStyle = '#ff0000';
+                minimapCtx.fillRect(enemy.x * mmTileW, enemy.y * mmTileH, mmTileW, mmTileH);
+            }
+        }
+
+        function movePlayer(dx, dy) {
+            if (!gameRunning) return;
+
+            const newX = player.x + dx;
+            const newY = player.y + dy;
+
+            if (newX < 0 || newX >= COLS || newY < 0 || newY >= ROWS) return;
+            if (map[newY][newX] === TILE_WALL) return;
+
+            for (const enemy of enemies) {
+                if (enemy.x === newX && enemy.y === newY) {
+                    attackEnemy(enemy);
+                    return;
+                }
+            }
+
+            player.x = newX;
+            player.y = newY;
+
+            for (let i = items.length - 1; i >= 0; i--) {
+                if (items[i].x === player.x && items[i].y === player.y) {
+                    collectItem(items[i]);
+                    items.splice(i, 1);
+                }
+            }
+
+            if (map[player.y][player.x] === TILE_DOOR) {
+                nextFloor();
+                return;
+            }
+
+            endTurn();
+        }
+
+        function attackEnemy(enemy) {
+            const damage = player.damage;
+            enemy.hp -= damage;
+            spawnParticles(enemy.x, enemy.y, enemy.color, 5);
+            log(`Hit ${enemy.name} for ${damage} damage`, '#ffaa00');
+
+            if (enemy.hp <= 0) {
+                score += enemy.xp;
+                gainXp(enemy.xp);
+                log(`Defeated ${enemy.name}! +${enemy.xp} XP`, '#00ff00');
+                enemies = enemies.filter(e => e.id !== enemy.id);
+            }
+
+            updateUI();
+        }
+
+        function collectItem(item) {
+            if (item.type === 'health') {
+                player.hp = Math.min(player.hp + 25, player.maxHp);
+                log('Healed +25 HP', '#00ff00');
+            } else if (item.type === 'power') {
+                player.damage += 2;
+                log('Damage +2', '#ffaa00');
+            } else if (item.type === 'speed') {
+                player.maxHp += 10;
+                player.hp += 10;
+                log('Max HP +10', '#00aaff');
+            }
+            spawnParticles(item.x, item.y, '#ffff00', 15);
+            updateUI();
+        }
+
+        function gainXp(amount) {
+            player.xp += amount;
+            const needed = player.level * 100;
+            if (player.xp >= needed) {
+                player.level++;
+                player.xp -= needed;
+                player.maxHp += 20;
+                player.hp = player.maxHp;
+                player.damage += 3;
+                log(`LEVEL UP! Now level ${player.level}`, '#00ffff');
+                spawnParticles(player.x, player.y, '#00ffff', 30);
+            }
+        }
+
+        function nextFloor() {
+            floor++;
+            log(`Descending to floor ${floor}...`, '#00ffff');
+            score += 100;
+            generateMap();
+            updateUI();
+        }
+
+        function endTurn() {
+            turn++;
+            
+            for (const enemy of enemies) {
+                const dx = player.x - enemy.x;
+                const dy = player.y - enemy.y;
+                const dist = Math.sqrt(dx * dx + dy * dy);
+                
+                if (dist < 8) {
+                    if (dist < 1.5) {
+                        player.hp -= enemy.damage;
+                        spawnParticles(player.x, player.y, '#ff0000', 8);
+                        log(`${enemy.name} hits you for ${enemy.damage} damage`, '#ff4444');
+                        updateUI();
+                        
+                        if (player.hp <= 0) {
+                            gameOver();
+                            return;
+                        }
+                    } else {
+                        enemy.x += Math.sign(dx) * (dist > 0 ? 1 : 0);
+                        enemy.y += Math.sign(dy) * (dist > 0 ? 1 : 0);
+                    }
+                }
+            }
+
+            updateParticles();
+            draw();
+        }
+
+        function updateUI() {
+            document.getElementById('healthBar').style.width = `${(player.hp / player.maxHp) * 100}%`;
+            document.getElementById('healthText').textContent = `${player.hp}/${player.maxHp}`;
+            document.getElementById('levelText').textContent = player.level;
+            document.getElementById('xpText').textContent = `${player.xp}/${player.level * 100} XP`;
+            document.getElementById('xpBar').style.width = `${(player.xp / (player.level * 100)) * 100}%`;
+            document.getElementById('scoreText').textContent = score;
+            document.getElementById('floorText').textContent = floor;
+        }
+
+        function gameOver() {
+            gameRunning = false;
+            document.getElementById('finalScore').textContent = score;
+            document.getElementById('finalLevel').textContent = player.level;
+            document.getElementById('gameOverScreen').classList.remove('hidden');
+        }
+
+        function startGame() {
+            document.getElementById('startScreen').classList.add('hidden');
+            player = {
+                x: 1,
+                y: 1,
+                hp: 100,
+                maxHp: 100,
+                damage: 10,
+                level: 1,
+                xp: 0
+            };
+            floor = 1;
+            score = 0;
+            turn = 0;
+            particles = [];
+            
+            generateMap();
+            updateUI();
+            log('Welcome to Neon Rogue!', '#00ffff');
+            log('Find the blue portal to descend', '#888');
+            
+            gameRunning = true;
+            draw();
+        }
+
+        function restartGame() {
+            document.getElementById('gameOverScreen').classList.add('hidden');
+            startGame();
+        }
+
+        document.addEventListener('keydown', (e) => {
+            if (!gameRunning) return;
+            
+            switch(e.key) {
+                case 'ArrowUp':
+                case 'w':
+                case 'W':
+                    movePlayer(0, -1);
+                    break;
+                case 'ArrowDown':
+                case 's':
+                case 'S':
+                    movePlayer(0, 1);
+                    break;
+                case 'ArrowLeft':
+                case 'a':
+                case 'A':
+                    movePlayer(-1, 0);
+                    break;
+                case 'ArrowRight':
+                case 'd':
+                case 'D':
+                    movePlayer(1, 0);
+                    break;
+            }
+        });
+
+        function gameLoop() {
+            if (gameRunning) {
+                draw();
+            }
+            requestAnimationFrame(gameLoop);
+        }
+
+        gameLoop();
+    </script>
+</body>
+</html>

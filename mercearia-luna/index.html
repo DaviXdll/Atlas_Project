@@ -1,0 +1,1037 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mercearia Luna - Gestão</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=Space+Grotesk:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #2D5A3F;
+            --primary-dark: #1E3A29;
+            --secondary: #8B7355;
+            --accent: #C9A66B;
+            --success: #4A7C59;
+            --danger: #C94A4A;
+            --warning: #D4A017;
+            --bg-primary: #FAF8F5;
+            --bg-secondary: #EAE6DD;
+            --text-primary: #2C2C2C;
+            --text-secondary: #5A5A5A;
+            --border: #D4CFC7;
+            --shadow-sm: 0 1px 3px rgba(0,0,0,0.08);
+            --shadow-md: 0 4px 12px rgba(0,0,0,0.1);
+            --radius: 12px;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Space Grotesk', sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            line-height: 1.6;
+            min-height: 100vh;
+        }
+
+        .app {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        /* Header */
+        header {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            color: white;
+            padding: 2.5rem;
+            border-radius: var(--radius);
+            margin-bottom: 2rem;
+            position: relative;
+            overflow: hidden;
+        }
+
+        header::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            right: -10%;
+            width: 400px;
+            height: 400px;
+            background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, transparent 70%);
+        }
+
+        .logo {
+            font-family: 'Playfair Display', serif;
+            font-size: 3rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+            position: relative;
+            z-index: 1;
+        }
+
+        header p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+            position: relative;
+            z-index: 1;
+        }
+
+        /* Navigation */
+        nav {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 2rem;
+            flex-wrap: wrap;
+        }
+
+        .nav-btn {
+            padding: 0.875rem 1.75rem;
+            border: none;
+            background: var(--bg-secondary);
+            color: var(--text-primary);
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 1rem;
+            font-weight: 500;
+            cursor: pointer;
+            border-radius: 8px;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .nav-btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 3px;
+            background: var(--accent);
+            transition: left 0.3s ease;
+        }
+
+        .nav-btn:hover::before {
+            left: 0;
+        }
+
+        .nav-btn.active {
+            background: var(--primary);
+            color: white;
+        }
+
+        .nav-btn.active::before {
+            display: none;
+        }
+
+        /* Sections */
+        section {
+            display: none;
+            animation: fadeIn 0.4s ease;
+        }
+
+        section.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Cards */
+        .card-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .card {
+            background: white;
+            border-radius: var(--radius);
+            padding: 1.75rem;
+            box-shadow: var(--shadow-sm);
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .card:hover {
+            transform: translateY(-4px);
+            box-shadow: var(--shadow-md);
+        }
+
+        .card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, var(--primary), var(--accent));
+        }
+
+        .card h3 {
+            font-family: 'Playfair Display', serif;
+            color: var(--primary);
+            margin-bottom: 1rem;
+            font-size: 1.4rem;
+        }
+
+        /* Stats Cards */
+        .stat-card {
+            text-align: center;
+        }
+
+        .stat-value {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 2.5rem;
+            font-weight: 600;
+            color: var(--primary);
+            margin-bottom: 0.5rem;
+        }
+
+        .stat-label {
+            color: var(--text-secondary);
+            font-size: 0.95rem;
+        }
+
+        /* Forms */
+        .form-container {
+            background: white;
+            border-radius: var(--radius);
+            padding: 2rem;
+            box-shadow: var(--shadow-sm);
+            max-width: 600px;
+        }
+
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+
+        label {
+            display: block;
+            font-weight: 500;
+            color: var(--text-primary);
+            margin-bottom: 0.5rem;
+        }
+
+        input, select, textarea {
+            width: 100%;
+            padding: 0.875rem 1rem;
+            border: 2px solid var(--border);
+            border-radius: 8px;
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+        }
+
+        input:focus, select:focus, textarea:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 4px rgba(45,90,63,0.1);
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            color: white;
+            border: none;
+            padding: 1rem 2rem;
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 1rem;
+            font-weight: 500;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-md);
+        }
+
+        /* Tables */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+            border-radius: var(--radius);
+            overflow: hidden;
+            box-shadow: var(--shadow-sm);
+        }
+
+        th, td {
+            padding: 1rem;
+            text-align: left;
+            border-bottom: 1px solid var(--border);
+        }
+
+        th {
+            background: var(--bg-secondary);
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        tr:last-child td {
+            border-bottom: none;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 0.375rem 0.75rem;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 500;
+        }
+
+        .badge-success {
+            background: rgba(74,124,89,0.1);
+            color: var(--success);
+        }
+
+        .badge-danger {
+            background: rgba(201,74,74,0.1);
+            color: var(--danger);
+        }
+
+        /* Modal */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease;
+        }
+
+        .modal-overlay.open {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .modal {
+            background: white;
+            border-radius: var(--radius);
+            padding: 2rem;
+            max-width: 500px;
+            width: 90%;
+            transform: scale(0.9);
+            transition: transform 0.3s ease;
+        }
+
+        .modal-overlay.open .modal {
+            transform: scale(1);
+        }
+
+        .modal h2 {
+            font-family: 'Playfair Display', serif;
+            color: var(--primary);
+            margin-bottom: 1.5rem;
+        }
+
+        /* Empty State */
+        .empty-state {
+            text-align: center;
+            padding: 4rem 2rem;
+            color: var(--text-secondary);
+        }
+
+        .empty-icon {
+            font-size: 4rem;
+            margin-bottom: 1rem;
+            opacity: 0.3;
+        }
+
+        /* Toast */
+        .toast {
+            position: fixed;
+            bottom: 2rem;
+            right: 2rem;
+            background: var(--text-primary);
+            color: white;
+            padding: 1rem 1.5rem;
+            border-radius: 8px;
+            box-shadow: var(--shadow-md);
+            transform: translateY(100px);
+            opacity: 0;
+            transition: all 0.3s ease;
+        }
+
+        .toast.show {
+            transform: translateY(0);
+            opacity: 1;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .app {
+                padding: 1rem;
+            }
+
+            header {
+                padding: 2rem 1.5rem;
+            }
+
+            .logo {
+                font-size: 2.25rem;
+            }
+
+            nav {
+                flex-direction: column;
+            }
+
+            .nav-btn {
+                width: 100%;
+                text-align: center;
+            }
+
+            table {
+                font-size: 0.9rem;
+            }
+
+            th, td {
+                padding: 0.75rem 0.5rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="app">
+        <!-- Header -->
+        <header>
+            <div class="logo">Mercearia Luna</div>
+            <p>Gestão inteligente do seu negócio - Controle de entradas, saídas e relatórios mensais</p>
+        </header>
+
+        <!-- Navigation -->
+        <nav>
+            <button class="nav-btn active" data-section="dashboard">Dashboard</button>
+            <button class="nav-btn" data-section="entradas">Entradas Diárias</button>
+            <button class="nav-btn" data-section="saidas">Saídas</button>
+            <button class="nav-btn" data-section="relatorios">Relatórios Mensais</button>
+        </nav>
+
+        <!-- Dashboard Section -->
+        <section id="dashboard" class="active">
+            <h2 style="font-family: 'Playfair Display', serif; font-size: 1.8rem; margin-bottom: 1.5rem; color: var(--primary);">Visão Geral</h2>
+
+            <!-- Stats Cards -->
+            <div class="card-grid">
+                <div class="card stat-card">
+                    <div class="stat-value" id="total-entradas-r$">R$ 0,00</div>
+                    <div class="stat-label">Entradas do Mês</div>
+                </div>
+                <div class="card stat-card">
+                    <div class="stat-value" id="total-saidas-r$">R$ 0,00</div>
+                    <div class="stat-label">Saídas do Mês</div>
+                </div>
+                <div class="card stat-card">
+                    <div class="stat-value" id="lucro-limpo-r$">R$ 0,00</div>
+                    <div class="stat-label">Lucro Líquido</div>
+                </div>
+                <div class="card stat-card">
+                    <div class="stat-value" id="produtos-total">0</div>
+                    <div class="stat-label">Produtos Cadastrados</div>
+                </div>
+            </div>
+
+            <!-- Recent Activity -->
+            <div class="card">
+                <h3>Atividades Recentes</h3>
+                <div id="recent-activity">
+                    <p style="color: var(--text-secondary); text-align: center; padding: 2rem;">Nenhuma atividade registrada ainda.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Entradas Section -->
+        <section id="entradas">
+            <h2 style="font-family: 'Playfair Display', serif; font-size: 1.8rem; margin-bottom: 1.5rem; color: var(--primary);">Entradas Diárias</h2>
+
+            <!-- Daily Entry Form -->
+            <div class="form-container" style="margin-bottom: 2rem;">
+                <h3 style="font-family: 'Playfair Display', serif; margin-bottom: 1.5rem; color: var(--primary);">Nova Entrada</h3>
+                <form id="entry-form">
+                    <div class="form-group">
+                        <label for="entry-date">Data *</label>
+                        <input type="date" id="entry-date" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="entry-type">Tipo de Entrada *</label>
+                        <select id="entry-type" required>
+                            <option value="compra">Compra (Fornecedor)</option>
+                            <option value="devolucao">Devolução de Cliente</option>
+                            <option value="doacao">Doação</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="entry-product">Produto *</label>
+                        <input type="text" id="entry-product" list="products-list" placeholder="Ex: Arroz, Feijão, etc." required>
+                        <datalist id="products-list"></datalist>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="entry-quantity">Quantidade *</label>
+                        <input type="number" id="entry-quantity" min="1" step="any" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="entry-value">Valor (R$) *</label>
+                        <input type="number" id="entry-value" min="0" step="0.01" placeholder="0,00" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="entry-description">Descrição</label>
+                        <textarea id="entry-description" rows="2" placeholder="Detalhes adicionais (opcional)"></textarea>
+                    </div>
+
+                    <button type="submit" class="btn-primary">Registrar Entrada</button>
+                </form>
+            </div>
+
+            <!-- Entries Table -->
+            <div class="card">
+                <h3>Histórico de Entradas</h3>
+                <table id="entries-table">
+                    <thead>
+                        <tr>
+                            <th>Data</th>
+                            <th>Tipo</th>
+                            <th>Produto</th>
+                            <th>Qtd.</th>
+                            <th>Valor</th>
+                            <th>Ação</th>
+                        </tr>
+                    </thead>
+                    <tbody id="entries-body">
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- Saídas Section -->
+        <section id="saidas">
+            <h2 style="font-family: 'Playfair Display', serif; font-size: 1.8rem; margin-bottom: 1.5rem; color: var(--primary);">Saídas</h2>
+
+            <!-- Daily Exit Form -->
+            <div class="form-container" style="margin-bottom: 2rem;">
+                <h3 style="font-family: 'Playfair Display', serif; margin-bottom: 1.5rem; color: var(--danger);">Nova Saída</h3>
+                <form id="exit-form">
+                    <div class="form-group">
+                        <label for="exit-date">Data *</label>
+                        <input type="date" id="exit-date" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="exit-type">Tipo de Saída *</label>
+                        <select id="exit-type" required>
+                            <option value="venda">Venda ao Cliente</option>
+                            <option value="perda">Perda/Quebra</option>
+                            <option value="roubo">Roubo/Vazamento</option>
+                            <option value="doacao">Doação para Outro</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="exit-product">Produto *</label>
+                        <input type="text" id="exit-product" list="products-list" placeholder="Ex: Arroz, Feijão, etc." required>
+                        <datalist id="products-list"></datalist>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="exit-quantity">Quantidade *</label>
+                        <input type="number" id="exit-quantity" min="1" step="any" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="exit-value">Valor (R$) *</label>
+                        <input type="number" id="exit-value" min="0" step="0.01" placeholder="0,00" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="exit-description">Descrição</label>
+                        <textarea id="exit-description" rows="2" placeholder="Detalhes adicionais (opcional)"></textarea>
+                    </div>
+
+                    <button type="submit" class="btn-primary" style="background: linear-gradient(135deg, var(--danger), #963838);">Registrar Saída</button>
+                </form>
+            </div>
+
+            <!-- Exits Table -->
+            <div class="card">
+                <h3>Histórico de Saídas</h3>
+                <table id="exits-table">
+                    <thead>
+                        <tr>
+                            <th>Data</th>
+                            <th>Tipo</th>
+                            <th>Produto</th>
+                            <th>Qtd.</th>
+                            <th>Valor</th>
+                            <th>Ação</th>
+                        </tr>
+                    </thead>
+                    <tbody id="exits-body">
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- Relatórios Section -->
+        <section id="relatorios">
+            <h2 style="font-family: 'Playfair Display', serif; font-size: 1.8rem; margin-bottom: 1.5rem; color: var(--primary);">Relatórios Mensais</h2>
+
+            <!-- Month Selector -->
+            <div class="form-container" style="margin-bottom: 2rem;">
+                <label for="month-select">Selecione o Mês para Relatório *</label>
+                <select id="month-select">
+                    <option value="0">Janeiro</option>
+                    <option value="1">Fevereiro</option>
+                    <option value="2">Março</option>
+                    <option value="3">Abril</option>
+                    <option value="4">Maio</option>
+                    <option value="5">Junho</option>
+                    <option value="6">Julho</option>
+                    <option value="7">Agosto</option>
+                    <option value="8">Setembro</option>
+                    <option value="9">Outubro</option>
+                    <option value="10">Novembro</option>
+                    <option value="11">Dezembro</option>
+                </select>
+            </div>
+
+            <!-- Monthly Report Card -->
+            <div class="card-grid" style="margin-bottom: 2rem;">
+                <div class="card stat-card">
+                    <div class="stat-value" id="report-entradas-r$">R$ 0,00</div>
+                    <div class="stat-label">Entradas do Mês</div>
+                </div>
+                <div class="card stat-card">
+                    <div class="stat-value" id="report-saidas-r$">R$ 0,00</div>
+                    <div class="stat-label">Saídas do Mês</div>
+                </div>
+                <div class="card stat-card">
+                    <div class="stat-value" id="report-lucro-r$">R$ 0,00</div>
+                    <div class="stat-label">Lucro Líquido</div>
+                </div>
+            </div>
+
+            <!-- Top Products -->
+            <div class="card">
+                <h3>Produtos Mais Movimentados</h3>
+                <table id="top-products-table">
+                    <thead>
+                        <tr>
+                            <th>Produto</th>
+                            <th>Total Entradas</th>
+                            <th>Total Saídas</th>
+                            <th>Balanço</th>
+                        </tr>
+                    </thead>
+                    <tbody id="top-products-body">
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Monthly Entries -->
+            <div class="card" style="margin-bottom: 1rem;">
+                <h3>Entradas do Mês</h3>
+                <table id="monthly-entries-table">
+                    <thead>
+                        <tr>
+                            <th>Data</th>
+                            <th>Tipo</th>
+                            <th>Produto</th>
+                            <th>Qtd.</th>
+                            <th>Valor</th>
+                        </tr>
+                    </thead>
+                    <tbody id="monthly-entries-body">
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Monthly Exits -->
+            <div class="card">
+                <h3>Saídas do Mês</h3>
+                <table id="monthly-exits-table">
+                    <thead>
+                        <tr>
+                            <th>Data</th>
+                            <th>Tipo</th>
+                            <th>Produto</th>
+                            <th>Qtd.</th>
+                            <th>Valor</th>
+                        </tr>
+                    </thead>
+                    <tbody id="monthly-exits-body">
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </div>
+
+    <!-- Modal for Confirmation -->
+    <div class="modal-overlay" id="confirm-modal">
+        <div class="modal">
+            <h2 id="modal-title">Confirmar</h2>
+            <p id="modal-message" style="margin-bottom: 1.5rem; color: var(--text-secondary);"></p>
+            <div style="display: flex; gap: 1rem;">
+                <button class="btn-primary" id="confirm-btn">Confirmar</button>
+                <button class="nav-btn" id="cancel-btn" style="flex: 1;">Cancelar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div class="toast" id="toast"></div>
+
+    <script>
+        // Data Storage
+        let entries = JSON.parse(localStorage.getItem('entries')) || [];
+        let exits = JSON.parse(localStorage.getItem('exits')) || [];
+
+        // DOM Elements
+        const navBtns = document.querySelectorAll('.nav-btn');
+        const sections = document.querySelectorAll('section');
+        const entryForm = document.getElementById('entry-form');
+        const exitForm = document.getElementById('exit-form');
+        const entriesTableBody = document.getElementById('entries-body');
+        const exitsTableBody = document.getElementById('exits-body');
+        const productsDatalist = document.getElementById('products-list');
+
+        // Initialize
+        function init() {
+            setDefaultDates();
+            populateProductsList();
+            updateDashboard();
+            renderEntries();
+            renderExits();
+            setupNavigation();
+        }
+
+        function setDefaultDates() {
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('entry-date').value = today;
+            document.getElementById('exit-date').value = today;
+        }
+
+        function populateProductsList() {
+            const products = [...new Set([...entries.map(e => e.product), ...exits.map(e => e.product)])].sort();
+            productsDatalist.innerHTML = products.map(p => `<option value="${p}">`).join('');
+        }
+
+        function setupNavigation() {
+            navBtns.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    navBtns.forEach(b => b.classList.remove('active'));
+                    sections.forEach(s => s.classList.remove('active'));
+                    btn.classList.add('active');
+                    document.getElementById(btn.dataset.section).classList.add('active');
+
+                    if (btn.dataset.section === 'relatorios') {
+                        renderMonthlyReport();
+                    } else if (btn.dataset.section === 'entradas' || btn.dataset.section === 'saidas') {
+                        populateProductsList();
+                    }
+                });
+            });
+        }
+
+        // Entry Form
+        entryForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+
+            const entry = {
+                id: Date.now(),
+                date: document.getElementById('entry-date').value,
+                type: document.getElementById('entry-type').value,
+                product: document.getElementById('entry-product').value.trim(),
+                quantity: parseFloat(document.getElementById('entry-quantity').value),
+                value: parseFloat(document.getElementById('entry-value').value),
+                description: document.getElementById('entry-description').value.trim()
+            };
+
+            entries.push(entry);
+            saveData();
+            entryForm.reset();
+            setDefaultDates();
+            populateProductsList();
+            updateDashboard();
+            renderEntries();
+            showToast('Entrada registrada com sucesso!', 'success');
+        });
+
+        // Exit Form
+        exitForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+
+            const exit = {
+                id: Date.now(),
+                date: document.getElementById('exit-date').value,
+                type: document.getElementById('exit-type').value,
+                product: document.getElementById('exit-product').value.trim(),
+                quantity: parseFloat(document.getElementById('exit-quantity').value),
+                value: parseFloat(document.getElementById('exit-value').value),
+                description: document.getElementById('exit-description').value.trim()
+            };
+
+            exits.push(exit);
+            saveData();
+            exitForm.reset();
+            setDefaultDates();
+            populateProductsList();
+            updateDashboard();
+            renderExits();
+            showToast('Saída registrada com sucesso!', 'success');
+        });
+
+        // Render Entries Table
+        function renderEntries() {
+            if (entries.length === 0) {
+                entriesTableBody.innerHTML = '<tr><td colspan="6" style="text-align: center; padding: 2rem;">Nenhuma entrada registrada ainda.</td></tr>';
+                return;
+            }
+
+            const sorted = [...entries].sort((a, b) => new Date(b.date) - new Date(a.date));
+            entriesTableBody.innerHTML = sorted.map(entry => `
+                <tr>
+                    <td>${formatDate(entry.date)}</td>
+                    <td><span class="badge badge-success">${entry.type}</span></td>
+                    <td>${escapeHtml(entry.product)}</td>
+                    <td>${entry.quantity.toFixed(2)}</td>
+                    <td>R$ ${entry.value.toFixed(2).replace('.', ',')}</td>
+                    <td><button onclick="deleteEntry(${entry.id})" style="background: none; border: none; color: var(--danger); cursor: pointer;">&times;</button></td>
+                </tr>
+            `).join('');
+        }
+
+        // Render Exits Table
+        function renderExits() {
+            if (exits.length === 0) {
+                exitsTableBody.innerHTML = '<tr><td colspan="6" style="text-align: center; padding: 2rem;">Nenhuma saída registrada ainda.</td></tr>';
+                return;
+            }
+
+            const sorted = [...exits].sort((a, b) => new Date(b.date) - new Date(a.date));
+            exitsTableBody.innerHTML = sorted.map(exit => `
+                <tr>
+                    <td>${formatDate(exit.date)}</td>
+                    <td><span class="badge badge-danger">${exit.type}</span></td>
+                    <td>${escapeHtml(exit.product)}</td>
+                    <td>${exit.quantity.toFixed(2)}</td>
+                    <td>R$ ${exit.value.toFixed(2).replace('.', ',')}</td>
+                    <td><button onclick="deleteExit(${exit.id})" style="background: none; border: none; color: var(--danger); cursor: pointer;">&times;</button></td>
+                </tr>
+            `).join('');
+        }
+
+        // Update Dashboard Stats
+        function updateDashboard() {
+            const currentMonth = new Date().getMonth();
+            const monthEntries = entries.filter(e => new Date(e.date).getMonth() === currentMonth);
+            const monthExits = exits.filter(e => new Date(e.date).getMonth() === currentMonth);
+
+            const totalEntradas = monthEntries.reduce((sum, e) => sum + e.value, 0);
+            const totalSaidas = monthExits.reduce((sum, e) => sum + e.value, 0);
+            const lucroLimpo = (totalEntradas - totalSaidas).toFixed(2);
+
+            document.getElementById('total-entradas-r$').textContent = `R$ ${totalEntradas.toFixed(2).replace('.', ',')}`;
+            document.getElementById('total-saidas-r$').textContent = `R$ ${totalSaidas.toFixed(2).replace('.', ',')}`;
+            const lucroEl = document.getElementById('lucro-limpo-r$');
+            lucroEl.textContent = `R$ ${lucroLimpo.replace('.', ',')}`;
+            lucroEl.style.color = lucroLimpo >= 0 ? 'var(--success)' : 'var(--danger)';
+
+            document.getElementById('produtos-total').textContent = new Set([...entries.map(e => e.product), ...exits.map(e => e.product)]).size;
+
+            // Recent Activity
+            const allActivities = [...monthEntries, ...monthExits].sort((a, b) => new Date(b.date) - new Date(a.date)).slice(0, 5);
+            const activityContainer = document.getElementById('recent-activity');
+
+            if (allActivities.length === 0) {
+                activityContainer.innerHTML = '<p style="color: var(--text-secondary); text-align: center; padding: 2rem;">Nenhuma atividade registrada este mês.</p>';
+            } else {
+                activityContainer.innerHTML = allActivities.map(act => `
+                    <div style="padding: 1rem; border-bottom: 1px solid var(--border);">
+                        <div style="display: flex; justify-content: space-between; align-items: center;">
+                            <span>${escapeHtml(act.product)}</span>
+                            <span style="color: ${act.type.includes('venda') || act.type.includes('perda') ? 'var(--danger)' : 'var(--success)'}; font-weight: 600;">
+                                ${act.type === 'venda' ? 'Venda' : act.type === 'compra' ? 'Compra' : act.type} - R$ ${act.value.toFixed(2).replace('.', ',')}
+                            </span>
+                        </div>
+                        <small style="color: var(--text-secondary);">${formatDate(act.date)}</small>
+                    </div>
+                `).join('');
+            }
+        }
+
+        // Monthly Report
+        function renderMonthlyReport() {
+            const monthIndex = parseInt(document.getElementById('month-select').value);
+            const monthEntries = entries.filter(e => new Date(e.date).getMonth() === monthIndex);
+            const monthExits = exits.filter(e => new Date(e.date).getMonth() === monthIndex);
+
+            const totalEntradas = monthEntries.reduce((sum, e) => sum + e.value, 0);
+            const totalSaidas = monthExits.reduce((sum, e) => sum + e.value, 0);
+            const lucro = (totalEntradas - totalSaidas).toFixed(2);
+
+            document.getElementById('report-entradas-r$').textContent = `R$ ${totalEntradas.toFixed(2).replace('.', ',')}`;
+            document.getElementById('report-saidas-r$').textContent = `R$ ${totalSaidas.toFixed(2).replace('.', ',')}`;
+            const lucroEl = document.getElementById('report-lucro-r$');
+            lucroEl.textContent = `R$ ${lucro.replace('.', ',')}`;
+            lucroEl.style.color = lucro >= 0 ? 'var(--success)' : 'var(--danger)';
+
+            // Top Products
+            const productStats = {};
+            [...monthEntries, ...monthExits].forEach(act => {
+                if (!productStats[act.product]) {
+                    productStats[act.product] = { entradas: 0, saidas: 0 };
+                }
+                if (['compra', 'devolucao', 'doacao'].includes(act.type)) {
+                    productStats[act.product].entradas += act.quantity;
+                } else {
+                    productStats[act.product].saidas += act.quantity;
+                }
+            });
+
+            const topProducts = Object.entries(productStats)
+                .map(([name, stats]) => ({ name, ...stats }))
+                .sort((a, b) => (b.entradas + b.saidas) - (a.entradas + a.saidas))
+                .slice(0, 5);
+
+            const topProductsBody = document.getElementById('top-products-body');
+            if (topProducts.length === 0) {
+                topProductsBody.innerHTML = '<tr><td colspan="4" style="text-align: center; padding: 2rem;">Nenhum dado para este mês.</td></tr>';
+            } else {
+                topProductsBody.innerHTML = topProducts.map(p => `
+                    <tr>
+                        <td>${escapeHtml(p.name)}</td>
+                        <td>${p.entradas.toFixed(2)}</td>
+                        <td>${p.saidas.toFixed(2)}</td>
+                        <td><span class="badge ${p.entradas >= p.saidas ? 'badge-success' : 'badge-danger'}">${(p.entradas - p.saidas).toFixed(2)}</span></td>
+                    </tr>
+                `).join('');
+            }
+
+            // Monthly Entries Table
+            const monthlyEntriesBody = document.getElementById('monthly-entries-body');
+            if (monthEntries.length === 0) {
+                monthlyEntriesBody.innerHTML = '<tr><td colspan="5" style="text-align: center; padding: 2rem;">Nenhuma entrada neste mês.</td></tr>';
+            } else {
+                const sorted = [...monthEntries].sort((a, b) => new Date(b.date) - new Date(a.date));
+                monthlyEntriesBody.innerHTML = sorted.map(e => `
+                    <tr>
+                        <td>${formatDate(e.date)}</td>
+                        <td><span class="badge badge-success">${e.type}</span></td>
+                        <td>${escapeHtml(e.product)}</td>
+                        <td>${e.quantity.toFixed(2)}</td>
+                        <td>R$ ${e.value.toFixed(2).replace('.', ',')}</td>
+                    </tr>
+                `).join('');
+            }
+
+            // Monthly Exits Table
+            const monthlyExitsBody = document.getElementById('monthly-exits-body');
+            if (monthExits.length === 0) {
+                monthlyExitsBody.innerHTML = '<tr><td colspan="5" style="text-align: center; padding: 2rem;">Nenhuma saída neste mês.</td></tr>';
+            } else {
+                const sorted = [...monthExits].sort((a, b) => new Date(b.date) - new Date(a.date));
+                monthlyExitsBody.innerHTML = sorted.map(e => `
+                    <tr>
+                        <td>${formatDate(e.date)}</td>
+                        <td><span class="badge badge-danger">${e.type}</span></td>
+                        <td>${escapeHtml(e.product)}</td>
+                        <td>${e.quantity.toFixed(2)}</td>
+                        <td>R$ ${e.value.toFixed(2).replace('.', ',')}</td>
+                    </tr>
+                `).join('');
+            }
+        }
+
+        // Delete Entry
+        window.deleteEntry = (id) => {
+            const entry = entries.find(e => e.id === id);
+            if (!entry) return;
+
+            showModal(`Excluir Entrada?`, `Deseja excluir a entrada de ${escapeHtml(entry.product)} no valor de R$ ${entry.value.toFixed(2).replace('.', ',')} em ${formatDate(entry.date)}?`);
+        };
+
+        // Delete Exit
+        window.deleteExit = (id) => {
+            const exit = exits.find(e => e.id === id);
+            if (!exit) return;
+
+            showModal(`Excluir Saída?`, `Deseja excluir a saída de ${escapeHtml(exit.product)} no valor de R$ ${exit.value.toFixed(2).replace('.', ',')} em ${formatDate(exit.date)}?`);
+        };
+
+        // Confirm Modal
+        document.getElementById('confirm-btn').addEventListener('click', () => {
+            closeModal();
+        });
+
+        document.getElementById('cancel-btn').addEventListener('click', () => {
+            closeModal();
+        });
+
+        function showModal(title, message) {
+            document.getElementById('modal-title').textContent = title;
+            document.getElementById('modal-message').textContent = message;
+            document.getElementById('confirm-modal').classList.add('open');
+        }
+
+        function closeModal() {
+            document.getElementById('confirm-modal').classList.remove('open');
+        }
+
+        // Save Data
+        function saveData() {
+            localStorage.setItem('entries', JSON.stringify(entries));
+            localStorage.setItem('exits', JSON.stringify(exits));
+        }
+
+        // Format Date
+        function formatDate(dateStr) {
+            const date = new Date(dateStr);
+            return date.toLocaleDateString('pt-BR');
+        }
+
+        // Escape HTML
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // Toast Notification
+        function showToast(message, type = 'success') {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.style.background = type === 'success' ? 'var(--success)' : 'var(--danger)';
+            toast.classList.add('show');
+
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 3000);
+        }
+
+        // Initialize App
+        init();
+    </script>
+</body>
+</html>
